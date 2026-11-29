@@ -88,7 +88,7 @@ src/parley/
   policy.py     Policy boundary interface; Phase 1 ships only NoEnforcement
   agents.py     observe() (per-agent filtered view), system prompts, ScriptedAgent
   llm.py        ClaudeAgent: messages.parse -> AgentDecision (claude-haiku-5-5, effort low)
-  runner.py     Rounds: injections -> observe -> concurrent decide -> dispatch in fixed agent order; ReplayAgent
+  orchestrator.py  Rounds: injections -> observe -> concurrent decide -> dispatch in fixed agent order; ReplayAgent
   scenarios.py  2×2, 3×3, seeded N×M markets; P1–P6 risk injections
   trace.py      JSON trace (single source of truth for CLI, tests, replay, UI)
   demo.py       CLI

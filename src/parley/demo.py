@@ -3,7 +3,7 @@ import argparse
 import os
 from pathlib import Path
 
-from .runner import run
+from .orchestrator import run
 from .scenarios import SCENARIOS, get_scenario
 from .trace import Trace
 

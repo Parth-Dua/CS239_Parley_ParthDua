@@ -4,7 +4,7 @@ These tests document the Phase 1 baseline that a later Phase 2 enforcer must cha
 """
 import pytest
 
-from parley.runner import run
+from parley.orchestrator import run
 from parley.scenarios import get_scenario
 
 

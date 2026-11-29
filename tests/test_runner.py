@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from parley.llm import ClaudeAgent
 from parley.models import AgentAction, AgentDecision
-from parley.runner import make_agents, run
+from parley.orchestrator import make_agents, run
 from parley.scenarios import get_scenario
 from parley.trace import Trace
 

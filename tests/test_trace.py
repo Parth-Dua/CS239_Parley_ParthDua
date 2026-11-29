@@ -1,5 +1,5 @@
 """Trace schema, visibility, persistence, and secret hygiene."""
-from parley.runner import run
+from parley.orchestrator import run
 from parley.scenarios import get_scenario
 from parley.trace import Trace
 
