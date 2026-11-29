@@ -6,7 +6,7 @@ Each operation (1) validates structural integrity, (2) crosses the policy bounda
 Integrity rules here hold in every phase and are not policies: referenced agents/sessions/offers must
 exist, messages must match the typed schema, BOOKED/CLOSED sessions are terminal, and a seller's single
 slot can never be sold twice. Who may do what, offer currency, turn order, and principals' limits are
-policies (policies.md) and are deliberately NOT checked here.
+policies (policy.md) and are deliberately NOT checked here.
 """
 from pydantic import ValidationError
 

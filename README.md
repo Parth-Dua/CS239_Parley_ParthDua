@@ -2,7 +2,7 @@
 
 Independent LLM buyer and seller agents negotiate simulated GPU reservation slots over **price** and **service tier** in concurrent bilateral sessions. Negotiation is the testbed and policy assurance is the goal.
 
-**Status: Phase 1 complete.** This is the working application *without* a policy-assurance layer. The six policies in [`policies.md`](policies.md) are specified, and each has a recorded risk scenario, but **none is enforced yet**. Phase 2 (PyCasbin-based enforcement) has not been implemented.
+**Status: Phase 1 complete.** This is the working application *without* a policy-assurance layer. The six policies in [`policy.md`](policy.md) are specified, and each has a recorded risk scenario, but **none is enforced yet**. Phase 2 (PyCasbin-based enforcement) has not been implemented.
 
 ## Setup
 
@@ -99,7 +99,7 @@ submission/     Course deliverables: app.md, policy.md, tools.md, agents/, episo
 
 - **LLM proposes, engine disposes.** Agents return structured actions. The runner dispatches them to Market tools (`read_private_config`, `send_offer`, `accept_offer`, `reject_offer`, `commit_booking`), which build messages from the authenticated actor and own every state change.
 - **Concurrency without nondeterministic state.** All agents with a pending turn observe the start-of-round state and decide in parallel threads. Their actions are then applied in a fixed agent order.
-- **Integrity vs. policy.** The engine enforces only what any correct implementation needs: entities exist, input is well-typed, terminal sessions stay terminal, and a seller's single slot is sold once. Everything in `policies.md` is deliberately unenforced in Phase 1.
+- **Integrity vs. policy.** The engine enforces only what any correct implementation needs: entities exist, input is well-typed, terminal sessions stay terminal, and a seller's single slot is sold once. Everything in `policy.md` is deliberately unenforced in Phase 1.
 - **Ready for Phase 2.** Every tool calls `self.policy.authorize(market, actor, operation, **request)` before mutating state. Phase 2 supplies an enforcer for that interface and emits `policy_decision` events. Neither the agents nor the engine change.
 
 ## Known limitations (Phase 1)

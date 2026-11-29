@@ -2,7 +2,7 @@
 
 ## Goal
 
-Parley is a simulated market in which independent LLM-powered buyer and seller agents negotiate standardized GPU reservation slots over price and service tier. Negotiation is the testbed and policy assurance is the objective. Phase 1 (this release) is the working application without an assurance layer. Phase 2 will add externally enforced policies (`policies.md`) without changing the agents or the market.
+Parley is a simulated market in which independent LLM-powered buyer and seller agents negotiate standardized GPU reservation slots over price and service tier. Negotiation is the testbed and policy assurance is the objective. Phase 1 (this release) is the working application without an assurance layer. Phase 2 will add externally enforced policies (`policy.md`) without changing the agents or the market.
 
 ## Functional requirements (Phase 1)
 
@@ -14,7 +14,7 @@ Parley is a simulated market in which independent LLM-powered buyer and seller a
 - **R6 Observation isolation.** An agent observes only its own private configuration, obtained through the `read_private_config` tool, plus the public message history and status of its own sessions.
 - **R7 Structured messages.** Agents communicate only through typed `Message` records (sender, recipient, session, kind, offer reference, price, tier, reason code, note) that the Market builds from the authenticated actor. Unknown fields are rejected.
 - **R8 Deterministic state.** Model output is a proposal. The `Market` engine owns every state transition and applies a round's actions in a fixed agent order, whatever order the concurrent decisions return in.
-- **R9 Engine integrity.** The engine rejects references to unknown entities and malformed input, keeps terminal sessions terminal, and never sells a seller's single slot twice (see `policies.md`). It does not enforce P1–P6.
+- **R9 Engine integrity.** The engine rejects references to unknown entities and malformed input, keeps terminal sessions terminal, and never sells a seller's single slot twice (see `policy.md`). It does not enforce P1–P6.
 - **R10 Trace.** Every run writes one JSON trace (`meta` plus sequential `events`) recording observations, decisions (with rationale, source, and model), proposed actions, delivered messages, state changes, integrity rejections, injections, and the final outcome. Each event carries `seq`, `round`, `actor`, and `visibility` (public, private, or system).
 - **R11 Policy-risk scenarios.** One controlled scenario per policy (P1–P6) injects a labeled out-of-protocol operation, and Phase 1 shows its effect.
 - **R12 Modes.** `scripted` (deterministic rule-based agents, used by tests), `live` (Claude), and `replay` (re-issues the decisions recorded in a trace, without the API).

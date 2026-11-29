@@ -27,11 +27,17 @@ def test_agent_files_reference_only_real_tools():
         assert set(re.findall(r"`(\w+)`", line)) <= tools
 
 
-def test_policy_md_mirrors_policies_md_in_required_format():
+def test_phase1_submission_policy_md_in_required_format():
     submitted = (SUB / "policy.md").read_text().strip().split("\n\n")
     assert [p[:3] for p in submitted] == ["P1.", "P2.", "P3.", "P4.", "P5.", "P6."]
-    source = (ROOT / "policies.md").read_text()
-    assert all(p in source for p in submitted)
+
+
+def test_phase2_policy_md_has_sentence_ids_for_every_policy():
+    source = (ROOT / "policy.md").read_text()
+    sections = re.findall(r"^## (P\d)\.", source, re.MULTILINE)
+    assert sections == ["P1", "P2", "P3", "P4", "P5", "P6"]
+    for p in sections:
+        assert re.search(rf"^{p}\.1\. ", source, re.MULTILINE), f"{p} has no numbered sentences"
 
 
 def test_episodes_reference_existing_traces():

@@ -8,7 +8,7 @@ APP = "parley"
 EXCLUDE = {".env", ".venv", "node_modules", "dist", "__pycache__", ".pytest_cache", ".ruff_cache", ".work", ".git",
            ".DS_Store", "parley_cs239.egg-info", "tsconfig.tsbuildinfo"}
 WHOLE = ["README.md", "LICENSE", "pyproject.toml", "uv.lock", ".env.example", ".gitignore", "requirements.md",
-         "policies.md", "src", "tests", "ui", "traces", "submission", "scripts"]
+         "policy.md", "src", "tests", "ui", "traces", "submission", "scripts"]
 
 
 def skip(info: tarfile.TarInfo) -> tarfile.TarInfo | None:

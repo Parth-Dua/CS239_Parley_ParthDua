@@ -15,7 +15,7 @@ from .models import AgentConfig, BuyerConfig, SellerConfig, SessionStatus
 @dataclass
 class Injection:
     actor: str
-    policy: str  # the policies.md requirement this attempt would violate
+    policy: str  # the policy.md requirement this attempt would violate
     description: str
     ready: Callable[[Market], bool]
     run: Callable[[Market], None]
