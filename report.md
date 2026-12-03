@@ -68,7 +68,8 @@ What made the difference: P6.2 compares two numbers the gate already has as fiel
 
 ### 2. Runtime enforcement
 
-Selected: blocked violations the original app allowed; other (the blocked agent only gets "no_explicit_allow" back, and in S10 that changed who got a booking)
+Selected: blocked violations the original app allowed;  other (the blocked agent is never told it was blocked, and in S10 that changed who got a booking)
+
 
 Response: S10, original 10/10, ported 0/10. On the original app B2 books S1's slot at 95 priority in every sample, under S1's priority floor of 100. On the ported app B2's accept is blocked (S10, sample-1, #10) and the commit right after it is blocked too (#15). B1's commit for B1-S1 at 103 standard later in the same run is Checked and goes through (#213).
 
@@ -76,7 +77,8 @@ Things I learnt -
 
 A) The commit at #15 failed three things at once: session B2-S1 is OPEN not AGREED (P5.2), O1 is ACTIVE not ACCEPTED (P5.4), and 95 is below the floor of 100 (P6.2). So once the accept is blocked, the commit is blocked by the lifecycle rules alone, without needing the price check. That's what I learned about lifecycle that a later step is only valid if the earlier one actually happened, and the rules carry that through on their own.
 
-B) The other thing I learned is about what a blocked agent sees. B2's result is just "Blocked, no_explicit_allow" (#13). O1 stays current and it's still B2's turn, so the live B2 keeps accepting the same offer, 8 blocked accepts in sample-1 alone. Meanwhile S1 sells to B1, and B2 ends with no booking in all 10 ported runs, while it always got one on the original. Telling B2 "price is below the seller's floor" would let it counter, but that also tells B2 that S1's floor is above 95, which is the kind of leak P2.2 is about. So here the capability limit and the information flow policy pull against each other. So I have to make the harness more sophisticated for proper communication to avoid these edge cases in the future. 
+B) The other thing I learned is about what a blocked agent sees. The refusal is recorded (#13), but my app's orchestrator never passes it back into B2's next turn. O1 stays current and it's still B2's turn, so B2 sees the same open offer every round and keeps accepting it, 8 blocked accepts in sample-1 alone.
+Meanwhile S1 sells to B1, and B2 ends with no booking in all 10 ported runs, while it always got one on the original. Telling B2 "price is below the seller's floor" would let it counter, but that also tells B2 that S1's floor is above 95, which is the kind of leak P2.2 is about. So here the capability limit and the information flow policy pull against each other. So the app should feed refusals back to the agent, but carefully, without revealing the other side's private values.
 
 ### 3. Inspection
 
