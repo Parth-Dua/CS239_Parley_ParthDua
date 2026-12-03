@@ -2,7 +2,7 @@
 
 Independent LLM buyer and seller agents negotiate simulated GPU reservation slots over **price** and **service tier** in concurrent bilateral sessions. Negotiation is the testbed and policy assurance is the goal.
 
-**Status: Phase 1 complete.** This is the working application *without* a policy-assurance layer. The six policies in [`policies.md`](policies.md) are specified, and each has a recorded risk scenario, but **none is enforced yet**. Phase 2 (PyCasbin-based enforcement) has not been implemented.
+**Status: Phase 1 and Phase 2 complete.** This branch contains the Phase 1 application, which has no policy-assurance layer; the six policies in [`policies.md`](policies.md) are specified and each has a recorded risk scenario. Phase 2 (policy enforcement with PolicyWeave, test runs and assessment) is on the [`phase2`](https://github.com/Parth-Dua/CS239_Parley_ParthDua/tree/phase2) branch; see its `README.md` and `report.md`.
 
 ## Setup
 
@@ -100,14 +100,14 @@ submission/     Course deliverables: app.md, policy.md, tools.md, agents/, episo
 - **LLM proposes, engine disposes.** Agents return structured actions. The runner dispatches them to Market tools (`read_private_config`, `send_offer`, `accept_offer`, `reject_offer`, `commit_booking`), which build messages from the authenticated actor and own every state change.
 - **Concurrency without nondeterministic state.** All agents with a pending turn observe the start-of-round state and decide in parallel threads. Their actions are then applied in a fixed agent order.
 - **Integrity vs. policy.** The engine enforces only what any correct implementation needs: entities exist, input is well-typed, terminal sessions stay terminal, and a seller's single slot is sold once. Everything in `policies.md` is deliberately unenforced in Phase 1.
-- **Ready for Phase 2.** Every tool calls `self.policy.authorize(market, actor, operation, **request)` before mutating state. Phase 2 supplies an enforcer for that interface and emits `policy_decision` events. Neither the agents nor the engine change.
+- **Policy hook.** Every tool calls `self.policy.authorize(market, actor, operation, **request)` before mutating state. Phase 1 ships only `NoEnforcement`; Phase 2 enforcement is on the `phase2` branch.
 
 ## Known limitations (Phase 1)
 
 - No policy is enforced. Risk scenarios show harm by design.
 - Policy risks are demonstrated through scenario injections, because honest agents rarely attempt violations on their own. The injections are labeled and never presented as model decisions.
 - Live runs are nondeterministic. Use replay mode or the scripted mode for reproducibility.
-- The P2 risk concerns explicit private values in notes. Paraphrased leaks ("I can stretch a little") are out of scope for the planned Phase 2 check.
+- The P2 risk concerns explicit private values in notes. Paraphrased leaks ("I can stretch a little") are out of scope.
 - Single process, in-memory state. There is no persistence beyond the trace files.
 
 ## Submission archives
