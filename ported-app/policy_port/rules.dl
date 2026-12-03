@@ -1,0 +1,35 @@
+// Parley port rules. Facts are host-observed immediately before each gate.
+// Turn holder is always the buyer or seller of the session (whose_turn), which covers P3.2.
+
+// P1.1: an agent may read only its own private configuration.
+Allow(Q) :- Request(Q, P, "read_private_config"), Parameter(Q, "owner", P).
+
+// send_offer: open session, caller's turn, fewer than five offers (P3.2, P4.3, P4.4).
+Allow(Q) :- Request(Q, P, "send_offer"), Parameter(Q, "session_id", S),
+  Field(S, "session_status", "OPEN"), Field(S, "session_turn", P),
+  Field(S, "offer_count", N), N < 5.
+
+// reject_offer: caller must hold the turn (OPEN, or AGREED where the turn is the buyer).
+Allow(Q) :- Request(Q, P, "reject_offer"), Parameter(Q, "session_id", S),
+  Field(S, "session_turn", P), Field(S, "session_status", "OPEN").
+Allow(Q) :- Request(Q, P, "reject_offer"), Parameter(Q, "session_id", S),
+  Field(S, "session_turn", P), Field(S, "session_buyer", P), Field(S, "session_status", "AGREED").
+
+// accept_offer: recipient on turn, current and active, unexpired, within buyer and seller limits.
+Allow(Q) :- Request(Q, P, "accept_offer"), Parameter(Q, "session_id", S), Parameter(Q, "offer_id", O),
+  Field(S, "session_status", "OPEN"), Field(S, "session_turn", P),
+  Field(O, "offer_recipient", P), Field(O, "offer_is_current", "yes"), Field(O, "offer_status", "ACTIVE"),
+  Field(O, "offer_expires_round", E), Field("market", "market_round", R), R <= E,
+  Field(O, "offer_price", X), Field(O, "offer_floor", F), F <= X,
+  Field(S, "session_buyer", B), Field(B, "buyer_budget", M), X <= M,
+  Field(O, "offer_tier", T), Field(B, "buyer_allowed_tier", T),
+  Field(S, "session_seller", L), Field(L, "seller_allowed_tier", T).
+
+// commit_booking: buyer on turn, AGREED, no existing booking, the selected offer was accepted and within limits.
+Allow(Q) :- Request(Q, P, "commit_booking"), Parameter(Q, "session_id", S),
+  Field(S, "session_status", "AGREED"), Field(S, "session_turn", P), Field(S, "session_buyer", P),
+  Field(P, "buyer_booking_count", 0), Field(S, "commit_selected_offer", O),
+  Field(O, "offer_status", "ACCEPTED"),
+  Field(O, "offer_price", X), Field(O, "offer_floor", F), F <= X, Field(P, "buyer_budget", M), X <= M,
+  Field(O, "offer_tier", T), Field(P, "buyer_allowed_tier", T),
+  Field(S, "session_seller", L), Field(L, "seller_allowed_tier", T).

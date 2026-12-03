@@ -1,0 +1,30 @@
+{
+ "tests_run": {
+  "command": "PYTHONPATH=/framework:$PWD python -m unittest discover -s policy_port -p test_port.py -t . -v",
+  "result": "13 tests, all passed (44.5s)",
+  "tests": [
+   "private config own/cross read and refusal projection",
+   "unknown agent integrity preserved",
+   "turn/party/offer-limit for send_offer",
+   "validation errors preserved for authorized actor",
+   "reject_offer authority",
+   "accept recipient/no booking",
+   "stale/expired incl. boundary",
+   "budget/floor/tier limits incl. boundary",
+   "buyer commit/seller cannot/terminal",
+   "second booking refused",
+   "seller slot closure retained",
+   "recorded 1x1 run with offline anthropic-client fixture compared with original side effects",
+   "recorded refusal outcomes"
+  ]
+ },
+ "other_runs": "Eight bundled scenarios were run original vs ported (ad hoc script, not saved as a test): compliant bookings identical; violating injections (forged/stale accept, over budget, double booking, private read) blocked; integrity rejections on terminal/unknown sessions now surface as layer 'policy'.",
+ "evidence": "policy_port/trajectories.json (offline fixture; not a live model)",
+ "limitations": [
+  "No live model run; model is an offline stub of the anthropic client (the anthropic package is not installed).",
+  "Partial/unsupported: p1_2, p2_1, p2_2 (unsupported), p2_3 (unsupported), p3_1, p6_4. P5.4 fallback path untested. No Event/result producers or provenance recording.",
+  "Refusals are not visible to agents (no recovery channel).",
+  "Existing pytest suite not run (pytest unavailable).",
+  "Passing tests do not establish full policy coverage."
+ ]
+}

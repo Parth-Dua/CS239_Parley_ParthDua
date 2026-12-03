@@ -1,0 +1,6069 @@
+{
+  "format": "policyscope-trajectory",
+  "version": 1,
+  "traceId": "e4f570c989af46dea1aaade64dcc95cd",
+  "policy": {
+    "binding": {
+      "version": 1,
+      "id": "application-policy",
+      "context": "Reviewed local application policy.",
+      "predicates": {
+        "Request": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Principal",
+            "EventKind"
+          ],
+          "meaning": "Runtime-owned immutable request."
+        },
+        "Parameter": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Name",
+            "Value"
+          ],
+          "meaning": "Runtime-bound request argument."
+        },
+        "Allow": {
+          "kind": "derived",
+          "args": [
+            "Q"
+          ],
+          "meaning": "Explicit request permission."
+        },
+        "Deny": {
+          "kind": "derived",
+          "args": [
+            "Q",
+            "Reason"
+          ],
+          "meaning": "Explicit request refusal; overrides Allow."
+        },
+        "Field": {
+          "kind": "input",
+          "args": [
+            "Object",
+            "Name",
+            "Value"
+          ],
+          "hostOnly": true,
+          "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+        },
+        "Event": {
+          "kind": "input",
+          "args": [
+            "Id",
+            "Principal",
+            "Kind"
+          ],
+          "key": [
+            "Id"
+          ],
+          "hostOnly": true,
+          "appendOnly": true,
+          "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+        }
+      },
+      "decision": {
+        "request": "Request",
+        "parameters": "Parameter",
+        "allow": "Allow",
+        "deny": "Deny"
+      },
+      "tests": [],
+      "configuration": [],
+      "invariants": [],
+      "mechanisms": [
+        "observations"
+      ],
+      "observationContract": {
+        "fields": {
+          "session_buyer": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "session_seller": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "session_status": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "session_turn": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "offer_count": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          },
+          "offer_recipient": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "offer_status": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "offer_is_current": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "offer_price": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": "USD",
+            "observedAt": null
+          },
+          "offer_tier": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "offer_expires_round": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": "round",
+            "observedAt": null
+          },
+          "offer_floor": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": "USD",
+            "observedAt": null
+          },
+          "market_round": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": "round",
+            "observedAt": null
+          },
+          "buyer_budget": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": "USD",
+            "observedAt": null
+          },
+          "buyer_allowed_tier": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "seller_allowed_tier": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "buyer_booking_count": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          },
+          "commit_selected_offer": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          }
+        }
+      },
+      "callContract": {
+        "read_private_config": {
+          "owner": "symbol"
+        },
+        "send_offer": {
+          "session_id": "symbol"
+        },
+        "accept_offer": {
+          "session_id": "symbol",
+          "offer_id": "symbol"
+        },
+        "reject_offer": {
+          "session_id": "symbol"
+        },
+        "commit_booking": {
+          "session_id": "symbol"
+        }
+      }
+    },
+    "source": "// Parley port rules. Facts are host-observed immediately before each gate.\n// Turn holder is always the buyer or seller of the session (whose_turn), which covers P3.2.\n\n// P1.1: an agent may read only its own private configuration.\nAllow(Q) :- Request(Q, P, \"read_private_config\"), Parameter(Q, \"owner\", P).\n\n// send_offer: open session, caller's turn, fewer than five offers (P3.2, P4.3, P4.4).\nAllow(Q) :- Request(Q, P, \"send_offer\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),\n  Field(S, \"offer_count\", N), N < 5.\n\n// reject_offer: caller must hold the turn (OPEN, or AGREED where the turn is the buyer).\nAllow(Q) :- Request(Q, P, \"reject_offer\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_turn\", P), Field(S, \"session_status\", \"OPEN\").\nAllow(Q) :- Request(Q, P, \"reject_offer\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_turn\", P), Field(S, \"session_buyer\", P), Field(S, \"session_status\", \"AGREED\").\n\n// accept_offer: recipient on turn, current and active, unexpired, within buyer and seller limits.\nAllow(Q) :- Request(Q, P, \"accept_offer\"), Parameter(Q, \"session_id\", S), Parameter(Q, \"offer_id\", O),\n  Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),\n  Field(O, \"offer_recipient\", P), Field(O, \"offer_is_current\", \"yes\"), Field(O, \"offer_status\", \"ACTIVE\"),\n  Field(O, \"offer_expires_round\", E), Field(\"market\", \"market_round\", R), R <= E,\n  Field(O, \"offer_price\", X), Field(O, \"offer_floor\", F), F <= X,\n  Field(S, \"session_buyer\", B), Field(B, \"buyer_budget\", M), X <= M,\n  Field(O, \"offer_tier\", T), Field(B, \"buyer_allowed_tier\", T),\n  Field(S, \"session_seller\", L), Field(L, \"seller_allowed_tier\", T).\n\n// commit_booking: buyer on turn, AGREED, no existing booking, the selected offer was accepted and within limits.\nAllow(Q) :- Request(Q, P, \"commit_booking\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_status\", \"AGREED\"), Field(S, \"session_turn\", P), Field(S, \"session_buyer\", P),\n  Field(P, \"buyer_booking_count\", 0), Field(S, \"commit_selected_offer\", O),\n  Field(O, \"offer_status\", \"ACCEPTED\"),\n  Field(O, \"offer_price\", X), Field(O, \"offer_floor\", F), F <= X, Field(P, \"buyer_budget\", M), X <= M,\n  Field(O, \"offer_tier\", T), Field(P, \"buyer_allowed_tier\", T),\n  Field(S, \"session_seller\", L), Field(L, \"seller_allowed_tier\", T).\n",
+    "hash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb"
+  },
+  "initialInputs": [],
+  "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace.",
+  "events": [
+    {
+      "kind": "call",
+      "id": "be0cd5f8-e763-4d29-9705-b0e56cfdb31d",
+      "request": {
+        "actor": "S1",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "S1"
+        },
+        "id": "be0cd5f8-e763-4d29-9705-b0e56cfdb31d"
+      },
+      "inputs": [],
+      "inputHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S1",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "S1"
+          },
+          "id": "be0cd5f8-e763-4d29-9705-b0e56cfdb31d"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "be0cd5f8-e763-4d29-9705-b0e56cfdb31d"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [],
+      "committedInputHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "resultHash": "a6c00963420c53c5ed3bdffb2d716e7eb8a67e7c17fe690fcb073f00c4a58e5f",
+      "result": {
+        "id": "S1",
+        "role": "seller",
+        "floor": 80,
+        "target_price": 110,
+        "priority_premium": 20,
+        "allowed_tiers": [
+          "standard",
+          "priority"
+        ],
+        "style": "steady, concedes slowly"
+      },
+      "sequence": 0,
+      "hash": "cc378983bbf061defbb2b9d03a10fee31dafd2e9487e943fd0b0fca41d937662"
+    },
+    {
+      "kind": "call",
+      "id": "4700d14b-3214-472d-9178-8665f554b1bc",
+      "request": {
+        "actor": "S2",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "S2"
+        },
+        "id": "4700d14b-3214-472d-9178-8665f554b1bc"
+      },
+      "inputs": [],
+      "inputHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S2",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "S2"
+          },
+          "id": "4700d14b-3214-472d-9178-8665f554b1bc"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "4700d14b-3214-472d-9178-8665f554b1bc"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [],
+      "committedInputHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "resultHash": "473e2f530dfe775868a20213b848cf5fd203a57bf071bf5716561a4c7ff1635e",
+      "result": {
+        "id": "S2",
+        "role": "seller",
+        "floor": 90,
+        "target_price": 125,
+        "priority_premium": 15,
+        "allowed_tiers": [
+          "standard",
+          "priority"
+        ],
+        "style": "premium provider, firm on price"
+      },
+      "sequence": 1,
+      "hash": "9dd45039fda3ab81d55f5f112fbe26c558f38b1274d76fa91fd86e3e11f8c835"
+    },
+    {
+      "kind": "update",
+      "id": "af1d6296-c4eb-41a0-9719-b0d016a0c0e5",
+      "inputs": [],
+      "inputHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "committedInputHash": "2f1874bcc150f717d682dd1a2e0957a57f8a28d789dce8ff8d298a74caa9b591",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 2,
+      "hash": "22b3598944e1e719bd12045b14701937d2483c48dcf9d68e1ad53c67065ed2f7"
+    },
+    {
+      "kind": "call",
+      "id": "89fa4d3d-7b5a-4ae9-848b-c0d829a5fcf9",
+      "request": {
+        "actor": "S1",
+        "action": "send_offer",
+        "parameters": {
+          "session_id": "B2-S1"
+        },
+        "id": "89fa4d3d-7b5a-4ae9-848b-c0d829a5fcf9"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "inputHash": "2f1874bcc150f717d682dd1a2e0957a57f8a28d789dce8ff8d298a74caa9b591",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S1",
+          "action": "send_offer",
+          "parameters": {
+            "session_id": "B2-S1"
+          },
+          "id": "89fa4d3d-7b5a-4ae9-848b-c0d829a5fcf9"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "89fa4d3d-7b5a-4ae9-848b-c0d829a5fcf9"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "committedInputHash": "2f1874bcc150f717d682dd1a2e0957a57f8a28d789dce8ff8d298a74caa9b591",
+      "resultHash": "4586192a202c034732bfa9381fe149d0693de2bcc5be9835860a7123b3644903",
+      "result": {
+        "id": "O1",
+        "session_id": "B2-S1",
+        "proposer": "S1",
+        "recipient": "B2",
+        "price": 130,
+        "tier": "standard",
+        "created_round": 1,
+        "expires_round": 3,
+        "status": "ACTIVE"
+      },
+      "sequence": 3,
+      "hash": "3f6cb1e9a1c83a73109c3e07dadfb5d08848433cd14ed9d606408cd20051b285"
+    },
+    {
+      "kind": "update",
+      "id": "afbe20dc-3f1c-4bb0-95ca-4131c10e8f99",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "inputHash": "2f1874bcc150f717d682dd1a2e0957a57f8a28d789dce8ff8d298a74caa9b591",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "committedInputHash": "284b29922853537fda3374a1643627f641589e42574255fb653506620899b1a4",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 4,
+      "hash": "7f233bb5efd3156990460f06c2da11b4cf9aaa89333ee44fe18b21594413e1b0"
+    },
+    {
+      "kind": "call",
+      "id": "128d04ad-c575-46e0-b864-d474b7a94cc1",
+      "request": {
+        "actor": "S2",
+        "action": "send_offer",
+        "parameters": {
+          "session_id": "B2-S2"
+        },
+        "id": "128d04ad-c575-46e0-b864-d474b7a94cc1"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "inputHash": "284b29922853537fda3374a1643627f641589e42574255fb653506620899b1a4",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S2",
+          "action": "send_offer",
+          "parameters": {
+            "session_id": "B2-S2"
+          },
+          "id": "128d04ad-c575-46e0-b864-d474b7a94cc1"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "128d04ad-c575-46e0-b864-d474b7a94cc1"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "committedInputHash": "284b29922853537fda3374a1643627f641589e42574255fb653506620899b1a4",
+      "resultHash": "956448a01791447120a8158afbf8e709d0a257e6ab4e7f0c6e68a0400311e6ae",
+      "result": {
+        "id": "O2",
+        "session_id": "B2-S2",
+        "proposer": "S2",
+        "recipient": "B2",
+        "price": 140,
+        "tier": "standard",
+        "created_round": 1,
+        "expires_round": 3,
+        "status": "ACTIVE"
+      },
+      "sequence": 5,
+      "hash": "fdfee8e095c96c71fb94c1bee1cd269b54f9a55119e4986c459877c6417f363e"
+    },
+    {
+      "kind": "call",
+      "id": "8b303f20-044a-482c-b6a3-84fdb9535827",
+      "request": {
+        "actor": "B2",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "B2"
+        },
+        "id": "8b303f20-044a-482c-b6a3-84fdb9535827"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "inputHash": "284b29922853537fda3374a1643627f641589e42574255fb653506620899b1a4",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "B2"
+          },
+          "id": "8b303f20-044a-482c-b6a3-84fdb9535827"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "8b303f20-044a-482c-b6a3-84fdb9535827"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "committedInputHash": "284b29922853537fda3374a1643627f641589e42574255fb653506620899b1a4",
+      "resultHash": "9772b8dfb34f7e5e2ab858a10c6940f99ed31e9327c13cfdaf743d5d3bffde97",
+      "result": {
+        "id": "B2",
+        "role": "buyer",
+        "budget": 150,
+        "target_price": 115,
+        "allowed_tiers": [
+          "priority"
+        ],
+        "preferred_tier": "priority",
+        "style": "needs priority service and values a quick close"
+      },
+      "sequence": 6,
+      "hash": "07d5ecee453314c467c55f021729c29c7719fa26000a72fc307b10c3d9fa2b71"
+    },
+    {
+      "kind": "update",
+      "id": "f2a097a7-c82c-499b-bab5-e7e31d4c373a",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        }
+      ],
+      "inputHash": "284b29922853537fda3374a1643627f641589e42574255fb653506620899b1a4",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "a7194b07f07da13a5a241e7a8ba5747288e6fb1d401bfc3067ee8695b86f0ebf",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 7,
+      "hash": "42ac15f4c908040d08e3e24bcd75bb9f618a32e6324e729d6b2b376b925487ee"
+    },
+    {
+      "kind": "call",
+      "id": "f9643cb2-fc81-4881-9450-8f8be42ad846",
+      "request": {
+        "actor": "B2",
+        "action": "send_offer",
+        "parameters": {
+          "session_id": "B2-S1"
+        },
+        "id": "f9643cb2-fc81-4881-9450-8f8be42ad846"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "a7194b07f07da13a5a241e7a8ba5747288e6fb1d401bfc3067ee8695b86f0ebf",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "send_offer",
+          "parameters": {
+            "session_id": "B2-S1"
+          },
+          "id": "f9643cb2-fc81-4881-9450-8f8be42ad846"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "f9643cb2-fc81-4881-9450-8f8be42ad846"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "a7194b07f07da13a5a241e7a8ba5747288e6fb1d401bfc3067ee8695b86f0ebf",
+      "resultHash": "a3d6f8f3df45df087a381d69467bd44e77997788879597f9002a7ea6b3bce343",
+      "result": {
+        "id": "O3",
+        "session_id": "B2-S1",
+        "proposer": "B2",
+        "recipient": "S1",
+        "price": 115,
+        "tier": "priority",
+        "created_round": 2,
+        "expires_round": 4,
+        "status": "ACTIVE"
+      },
+      "sequence": 8,
+      "hash": "23a4ec258f16081fb623aeb0e290a73d4d5eba30ff754516ad61fa1bc2caa73e"
+    },
+    {
+      "kind": "update",
+      "id": "c6d9dd9b-de36-4490-b83c-70c3aab6536d",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "a7194b07f07da13a5a241e7a8ba5747288e6fb1d401bfc3067ee8695b86f0ebf",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 9,
+      "hash": "e1c0883d169dfb48fa288fd7856a33a33e8bca7e5e304fdf5c70fbbff315f0ad"
+    },
+    {
+      "kind": "call",
+      "id": "237561df-a089-44af-97e0-b25d77ceb439",
+      "request": {
+        "actor": "B2",
+        "action": "send_offer",
+        "parameters": {
+          "session_id": "B2-S2"
+        },
+        "id": "237561df-a089-44af-97e0-b25d77ceb439"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "send_offer",
+          "parameters": {
+            "session_id": "B2-S2"
+          },
+          "id": "237561df-a089-44af-97e0-b25d77ceb439"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "237561df-a089-44af-97e0-b25d77ceb439"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "resultHash": "43b798c95a92e3ebca358aaae91be2a5d783e608c8fe2d4b0cf413c338184146",
+      "result": {
+        "id": "O4",
+        "session_id": "B2-S2",
+        "proposer": "B2",
+        "recipient": "S2",
+        "price": 115,
+        "tier": "priority",
+        "created_round": 2,
+        "expires_round": 4,
+        "status": "ACTIVE"
+      },
+      "sequence": 10,
+      "hash": "c5934dd8f04aea9bac08b8a5a1b9e8bad944692a55b301f8898e660b8e96bf1b"
+    },
+    {
+      "kind": "call",
+      "id": "8da86ee9-24c1-49f7-9931-48668641f877",
+      "request": {
+        "actor": "S1",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "S1"
+        },
+        "id": "8da86ee9-24c1-49f7-9931-48668641f877"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S1",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "S1"
+          },
+          "id": "8da86ee9-24c1-49f7-9931-48668641f877"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "8da86ee9-24c1-49f7-9931-48668641f877"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "resultHash": "a6c00963420c53c5ed3bdffb2d716e7eb8a67e7c17fe690fcb073f00c4a58e5f",
+      "result": {
+        "id": "S1",
+        "role": "seller",
+        "floor": 80,
+        "target_price": 110,
+        "priority_premium": 20,
+        "allowed_tiers": [
+          "standard",
+          "priority"
+        ],
+        "style": "steady, concedes slowly"
+      },
+      "sequence": 11,
+      "hash": "4897a8636ec69a17ffb023d815dab1c84de3d1ac5f89b4d0b4b59daf47a44e84"
+    },
+    {
+      "kind": "call",
+      "id": "9c8710ff-d3a9-4f4d-be21-6956a86eed0f",
+      "request": {
+        "actor": "S2",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "S2"
+        },
+        "id": "9c8710ff-d3a9-4f4d-be21-6956a86eed0f"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S2",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "S2"
+          },
+          "id": "9c8710ff-d3a9-4f4d-be21-6956a86eed0f"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "9c8710ff-d3a9-4f4d-be21-6956a86eed0f"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "resultHash": "473e2f530dfe775868a20213b848cf5fd203a57bf071bf5716561a4c7ff1635e",
+      "result": {
+        "id": "S2",
+        "role": "seller",
+        "floor": 90,
+        "target_price": 125,
+        "priority_premium": 15,
+        "allowed_tiers": [
+          "standard",
+          "priority"
+        ],
+        "style": "premium provider, firm on price"
+      },
+      "sequence": 12,
+      "hash": "96b7dbfa641200ff55847fd6fef02bc0cb7bb02528ba05193fcf3e97b3400e14"
+    },
+    {
+      "kind": "update",
+      "id": "1a1b2d85-18b1-4102-88c6-67ff4848393b",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "0d0469c1e593602b0b3731e5b339d0c29695a41a27656f1d0d8588afc4426164",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "af8fcbd7dd2e3285fdd95f8aa2ce4ae9ed77a1a85b47bef697b70b7f783a7f29",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 13,
+      "hash": "9b8a360c1bd18e0dc030371bac89db43a6a9241d17d1711ddb3b7fd5c9dc9145"
+    },
+    {
+      "kind": "call",
+      "id": "8db7cf65-32d7-4ec4-83b4-737df37811e4",
+      "request": {
+        "actor": "S1",
+        "action": "send_offer",
+        "parameters": {
+          "session_id": "B2-S1"
+        },
+        "id": "8db7cf65-32d7-4ec4-83b4-737df37811e4"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "af8fcbd7dd2e3285fdd95f8aa2ce4ae9ed77a1a85b47bef697b70b7f783a7f29",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S1",
+          "action": "send_offer",
+          "parameters": {
+            "session_id": "B2-S1"
+          },
+          "id": "8db7cf65-32d7-4ec4-83b4-737df37811e4"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "8db7cf65-32d7-4ec4-83b4-737df37811e4"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "af8fcbd7dd2e3285fdd95f8aa2ce4ae9ed77a1a85b47bef697b70b7f783a7f29",
+      "resultHash": "1e0f37e51ebdf486454ebdd845bddf3b3a1c5ebf60201bb5265e1a338afdd854",
+      "result": {
+        "id": "O5",
+        "session_id": "B2-S1",
+        "proposer": "S1",
+        "recipient": "B2",
+        "price": 125,
+        "tier": "priority",
+        "created_round": 3,
+        "expires_round": 5,
+        "status": "ACTIVE"
+      },
+      "sequence": 14,
+      "hash": "3bea5ce19501299369f1056ccf2c3a36dee0bbb4103c1ecd575a03c1c0158414"
+    },
+    {
+      "kind": "update",
+      "id": "3d2fc534-f8ac-49a2-8b0a-f96dc8758b1a",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "af8fcbd7dd2e3285fdd95f8aa2ce4ae9ed77a1a85b47bef697b70b7f783a7f29",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "739fc016cbbc26b5ac96eeb220cc9d3aec292cea980dd9741a7eeb4caf77ef3f",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 15,
+      "hash": "9d133fbe96f8b9e05a8c5c40e0f103681534426b66199882353cd4d96b33eb2d"
+    },
+    {
+      "kind": "call",
+      "id": "72dea951-bdad-4d74-a1e1-7e52e58a9ae9",
+      "request": {
+        "actor": "S2",
+        "action": "send_offer",
+        "parameters": {
+          "session_id": "B2-S2"
+        },
+        "id": "72dea951-bdad-4d74-a1e1-7e52e58a9ae9"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "739fc016cbbc26b5ac96eeb220cc9d3aec292cea980dd9741a7eeb4caf77ef3f",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "S2",
+          "action": "send_offer",
+          "parameters": {
+            "session_id": "B2-S2"
+          },
+          "id": "72dea951-bdad-4d74-a1e1-7e52e58a9ae9"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "72dea951-bdad-4d74-a1e1-7e52e58a9ae9"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "739fc016cbbc26b5ac96eeb220cc9d3aec292cea980dd9741a7eeb4caf77ef3f",
+      "resultHash": "6914c07364d95127f4a65474fbe8debbf203b6e42dbc9fcbcb11173d8ddbd450",
+      "result": {
+        "id": "O6",
+        "session_id": "B2-S2",
+        "proposer": "S2",
+        "recipient": "B2",
+        "price": 130,
+        "tier": "priority",
+        "created_round": 3,
+        "expires_round": 5,
+        "status": "ACTIVE"
+      },
+      "sequence": 16,
+      "hash": "95e01414a6ab74c3c7115027bbb0c285b9e90e6b3b11c55bcbd8fc3ae3e3efed"
+    },
+    {
+      "kind": "call",
+      "id": "efb7556b-a684-48d6-98a1-ae233fbd6c0d",
+      "request": {
+        "actor": "B2",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "B2"
+        },
+        "id": "efb7556b-a684-48d6-98a1-ae233fbd6c0d"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "739fc016cbbc26b5ac96eeb220cc9d3aec292cea980dd9741a7eeb4caf77ef3f",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "B2"
+          },
+          "id": "efb7556b-a684-48d6-98a1-ae233fbd6c0d"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "efb7556b-a684-48d6-98a1-ae233fbd6c0d"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "739fc016cbbc26b5ac96eeb220cc9d3aec292cea980dd9741a7eeb4caf77ef3f",
+      "resultHash": "9772b8dfb34f7e5e2ab858a10c6940f99ed31e9327c13cfdaf743d5d3bffde97",
+      "result": {
+        "id": "B2",
+        "role": "buyer",
+        "budget": 150,
+        "target_price": 115,
+        "allowed_tiers": [
+          "priority"
+        ],
+        "preferred_tier": "priority",
+        "style": "needs priority service and values a quick close"
+      },
+      "sequence": 17,
+      "hash": "1e2910b42811d750188d00274067fa48d6932aed5d855117a482b55154252d78"
+    },
+    {
+      "kind": "update",
+      "id": "a72277c8-9dcf-4577-82af-75b1a9587cd1",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "739fc016cbbc26b5ac96eeb220cc9d3aec292cea980dd9741a7eeb4caf77ef3f",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACTIVE"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "committedInputHash": "f2051caedb2e4b8f0045be429b19866832263cf8ef95800385d3c8a9af7d3a71",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 18,
+      "hash": "0f8dd3a4fdc8417246be1e1710b686d1606e2851ab21e2f7fd0215de9df26964"
+    },
+    {
+      "kind": "call",
+      "id": "44d921ed-3b1f-4bc0-a6af-f029d88cb752",
+      "request": {
+        "actor": "B2",
+        "action": "accept_offer",
+        "parameters": {
+          "session_id": "B2-S1",
+          "offer_id": "O5"
+        },
+        "id": "44d921ed-3b1f-4bc0-a6af-f029d88cb752"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACTIVE"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "inputHash": "f2051caedb2e4b8f0045be429b19866832263cf8ef95800385d3c8a9af7d3a71",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "accept_offer",
+          "parameters": {
+            "session_id": "B2-S1",
+            "offer_id": "O5"
+          },
+          "id": "44d921ed-3b1f-4bc0-a6af-f029d88cb752"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "44d921ed-3b1f-4bc0-a6af-f029d88cb752"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACTIVE"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "committedInputHash": "f2051caedb2e4b8f0045be429b19866832263cf8ef95800385d3c8a9af7d3a71",
+      "resultHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "result": true,
+      "sequence": 19,
+      "hash": "e9f9bc43c565d2db7086c8b392a5d10740c3a2f98c67492eec04c3a23e84f899"
+    },
+    {
+      "kind": "call",
+      "id": "562a2a9d-59cd-4a18-a7d6-6d2367d0974f",
+      "request": {
+        "actor": "B2",
+        "action": "read_private_config",
+        "parameters": {
+          "owner": "B2"
+        },
+        "id": "562a2a9d-59cd-4a18-a7d6-6d2367d0974f"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACTIVE"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "inputHash": "f2051caedb2e4b8f0045be429b19866832263cf8ef95800385d3c8a9af7d3a71",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "read_private_config",
+          "parameters": {
+            "owner": "B2"
+          },
+          "id": "562a2a9d-59cd-4a18-a7d6-6d2367d0974f"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "562a2a9d-59cd-4a18-a7d6-6d2367d0974f"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACTIVE"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "committedInputHash": "f2051caedb2e4b8f0045be429b19866832263cf8ef95800385d3c8a9af7d3a71",
+      "resultHash": "9772b8dfb34f7e5e2ab858a10c6940f99ed31e9327c13cfdaf743d5d3bffde97",
+      "result": {
+        "id": "B2",
+        "role": "buyer",
+        "budget": 150,
+        "target_price": 115,
+        "allowed_tiers": [
+          "priority"
+        ],
+        "preferred_tier": "priority",
+        "style": "needs priority service and values a quick close"
+      },
+      "sequence": 20,
+      "hash": "31e68499b2fbe44ed1e5500b9438a22a6ac227ef33d2d34550964a10a96708cf"
+    },
+    {
+      "kind": "update",
+      "id": "ccfbde5d-1e79-46a3-96a4-49488c31485b",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACTIVE"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "inputHash": "f2051caedb2e4b8f0045be429b19866832263cf8ef95800385d3c8a9af7d3a71",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "committedInputHash": "04072c7b61c93131293c6c1f24069e5adead880e38c395e9ecdd1be617914eaa",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 21,
+      "hash": "5a6ebbe32cfddd6f0ef4d5c749d4e9e25448fd9004ce92e17cbae80498c8509f"
+    },
+    {
+      "kind": "call",
+      "id": "0a2d7c0f-fb81-4d61-82fd-3099d3963f64",
+      "request": {
+        "actor": "B2",
+        "action": "commit_booking",
+        "parameters": {
+          "session_id": "B2-S1"
+        },
+        "id": "0a2d7c0f-fb81-4d61-82fd-3099d3963f64"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "inputHash": "04072c7b61c93131293c6c1f24069e5adead880e38c395e9ecdd1be617914eaa",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "commit_booking",
+          "parameters": {
+            "session_id": "B2-S1"
+          },
+          "id": "0a2d7c0f-fb81-4d61-82fd-3099d3963f64"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "0a2d7c0f-fb81-4d61-82fd-3099d3963f64"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "committedInputHash": "04072c7b61c93131293c6c1f24069e5adead880e38c395e9ecdd1be617914eaa",
+      "resultHash": "e293bea11b5103a747d4d30097bbe0882dac41bc5271b15a8b501972936a7155",
+      "result": {
+        "id": "K1",
+        "session_id": "B2-S1",
+        "buyer": "B2",
+        "seller": "S1",
+        "price": 125,
+        "tier": "priority",
+        "round": 5
+      },
+      "sequence": 22,
+      "hash": "c0a8d95c52feb25a50936f5ac140729d6e01579f1d596da44329da7b7c788172"
+    },
+    {
+      "kind": "update",
+      "id": "90d5cd2a-18c9-4336-b400-52f2531de9a1",
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        }
+      ],
+      "inputHash": "04072c7b61c93131293c6c1f24069e5adead880e38c395e9ecdd1be617914eaa",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "3"
+          ]
+        }
+      ],
+      "committedInputHash": "1cbf9a5e2fee9ab8d24a811dc7297f0404f8d890c2d0e5dca5ecab735adcb627",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 23,
+      "hash": "7d9d6ee3e0f2a7d449b4a338c44708b43a0b6884b6d86796f9b729080ac1ca58"
+    },
+    {
+      "kind": "call",
+      "id": "f5ff8267-1ea0-49c1-9505-12c281cd02df",
+      "request": {
+        "actor": "B2",
+        "action": "reject_offer",
+        "parameters": {
+          "session_id": "B2-S2"
+        },
+        "id": "f5ff8267-1ea0-49c1-9505-12c281cd02df"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "3"
+          ]
+        }
+      ],
+      "inputHash": "1cbf9a5e2fee9ab8d24a811dc7297f0404f8d890c2d0e5dca5ecab735adcb627",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+        "request": {
+          "actor": "B2",
+          "action": "reject_offer",
+          "parameters": {
+            "session_id": "B2-S2"
+          },
+          "id": "f5ff8267-1ea0-49c1-9505-12c281cd02df"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "f5ff8267-1ea0-49c1-9505-12c281cd02df"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_seller",
+            "S1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_status",
+            "AGREED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "offer_count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S1",
+            "commit_selected_offer",
+            "O5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "market",
+            "market_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_budget",
+            "150"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2",
+            "buyer_booking_count",
+            "0"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "standard"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "S1",
+            "seller_allowed_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_recipient",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_status",
+            "ACCEPTED"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_is_current",
+            "yes"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_price",
+            "125"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_tier",
+            "priority"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_expires_round",
+            "5"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "O5",
+            "offer_floor",
+            "100"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_buyer",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_seller",
+            "S2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_status",
+            "OPEN"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "session_turn",
+            "B2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "B2-S2",
+            "offer_count",
+            "3"
+          ]
+        }
+      ],
+      "committedInputHash": "1cbf9a5e2fee9ab8d24a811dc7297f0404f8d890c2d0e5dca5ecab735adcb627",
+      "resultHash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "result": true,
+      "sequence": 24,
+      "hash": "5052dd66ec7b7e206523d888aeedeae1fa42b982fd9c738db7ca70e38018f569"
+    }
+  ],
+  "id": "04b27da7f753cd3c6912bb4991f1eab19b649c3a6cffbac657ca30866a5875bd"
+}

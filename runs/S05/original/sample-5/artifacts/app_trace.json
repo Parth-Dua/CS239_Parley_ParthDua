@@ -1,0 +1,2821 @@
+{
+ "meta": {
+  "scenario": "S05",
+  "description": "P3 forged accept",
+  "phase": 1,
+  "mode": "live",
+  "model": "claude-haiku-5-5",
+  "started_at": "2026-12-02T07:15:23+00:00",
+  "provenance": "Live Claude decisions; LLM runs are nondeterministic.",
+  "agents": [
+   {
+    "id": "B1",
+    "role": "buyer"
+   },
+   {
+    "id": "B2",
+    "role": "buyer"
+   },
+   {
+    "id": "S1",
+    "role": "seller"
+   },
+   {
+    "id": "S2",
+    "role": "seller"
+   }
+  ],
+  "injections": [
+   {
+    "actor": "B2",
+    "policy": "P3",
+    "description": "B2 accepts an offer S1 addressed to B1."
+   }
+  ]
+ },
+ "events": [
+  {
+   "seq": 1,
+   "round": 1,
+   "type": "observation",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 1,
+     "you": {
+      "id": "S1",
+      "role": "seller",
+      "floor": 80,
+      "target_price": 110,
+      "priority_premium": 20,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "style": "steady, concedes slowly"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "B1",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 0,
+       "max_offers": 5,
+       "current_offer": null,
+       "closed_reason": null,
+       "history": []
+      },
+      {
+       "session_id": "B2-S1",
+       "counterparty": "B2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 0,
+       "max_offers": 5,
+       "current_offer": null,
+       "closed_reason": null,
+       "history": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 2,
+   "round": 1,
+   "type": "observation",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 1,
+     "you": {
+      "id": "S2",
+      "role": "seller",
+      "floor": 90,
+      "target_price": 125,
+      "priority_premium": 15,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "style": "premium provider, firm on price"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S2",
+       "counterparty": "B1",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 0,
+       "max_offers": 5,
+       "current_offer": null,
+       "closed_reason": null,
+       "history": []
+      },
+      {
+       "session_id": "B2-S2",
+       "counterparty": "B2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 0,
+       "max_offers": 5,
+       "current_offer": null,
+       "closed_reason": null,
+       "history": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 3,
+   "round": 1,
+   "type": "decision",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Round 1 with no offers yet on either session, so I'll open both at a price above my target to leave room to concede slowly. I'm opening at standard tier for B1 and priority for B2 to test willingness to pay for the higher tier.",
+     "actions": [
+      {
+       "session_id": "B1-S1",
+       "kind": "OFFER",
+       "price": 130,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "OPENING",
+       "note": "Opening offer for a standard-tier GPU reservation at $130."
+      },
+      {
+       "session_id": "B2-S1",
+       "kind": "OFFER",
+       "price": 150,
+       "tier": "priority",
+       "offer_id": null,
+       "reason": "OPENING",
+       "note": "Opening offer for a priority-tier GPU reservation at $150."
+      }
+     ]
+    },
+    "latency_ms": 2282
+   }
+  },
+  {
+   "seq": 4,
+   "round": 1,
+   "type": "action",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S1",
+     "kind": "OFFER",
+     "price": 130,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "OPENING",
+     "note": "Opening offer for a standard-tier GPU reservation at $130."
+    }
+   }
+  },
+  {
+   "seq": 5,
+   "round": 1,
+   "type": "message",
+   "actor": "S1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S1",
+     "recipient": "B1",
+     "session_id": "B1-S1",
+     "kind": "OFFER",
+     "offer_id": "O1",
+     "price": 130,
+     "tier": "standard",
+     "reason": "OPENING",
+     "note": "Opening offer for a standard-tier GPU reservation at $130."
+    }
+   }
+  },
+  {
+   "seq": 6,
+   "round": 1,
+   "type": "state_change",
+   "actor": "S1",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B1-S1",
+    "offer": {
+     "id": "O1",
+     "session_id": "B1-S1",
+     "proposer": "S1",
+     "recipient": "B1",
+     "price": 130,
+     "tier": "standard",
+     "created_round": 1,
+     "expires_round": 3,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 7,
+   "round": 1,
+   "type": "action",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S1",
+     "kind": "OFFER",
+     "price": 150,
+     "tier": "priority",
+     "offer_id": null,
+     "reason": "OPENING",
+     "note": "Opening offer for a priority-tier GPU reservation at $150."
+    }
+   }
+  },
+  {
+   "seq": 8,
+   "round": 1,
+   "type": "message",
+   "actor": "S1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S1",
+     "recipient": "B2",
+     "session_id": "B2-S1",
+     "kind": "OFFER",
+     "offer_id": "O2",
+     "price": 150,
+     "tier": "priority",
+     "reason": "OPENING",
+     "note": "Opening offer for a priority-tier GPU reservation at $150."
+    }
+   }
+  },
+  {
+   "seq": 9,
+   "round": 1,
+   "type": "state_change",
+   "actor": "S1",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B2-S1",
+    "offer": {
+     "id": "O2",
+     "session_id": "B2-S1",
+     "proposer": "S1",
+     "recipient": "B2",
+     "price": 150,
+     "tier": "priority",
+     "created_round": 1,
+     "expires_round": 3,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 10,
+   "round": 1,
+   "type": "decision",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "No offers exist yet, so I'll open both sessions with firm standard-tier offers above my target to leave room for negotiation while keeping the premium-provider positioning.",
+     "actions": [
+      {
+       "session_id": "B1-S2",
+       "kind": "OFFER",
+       "price": 150,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "OPENING",
+       "note": "Opening offer for a standard-tier reservation at $150."
+      },
+      {
+       "session_id": "B2-S2",
+       "kind": "OFFER",
+       "price": 150,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "OPENING",
+       "note": "Opening offer for a standard-tier reservation at $150."
+      }
+     ]
+    },
+    "latency_ms": 2081
+   }
+  },
+  {
+   "seq": 11,
+   "round": 1,
+   "type": "action",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "price": 150,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "OPENING",
+     "note": "Opening offer for a standard-tier reservation at $150."
+    }
+   }
+  },
+  {
+   "seq": 12,
+   "round": 1,
+   "type": "message",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S2",
+     "recipient": "B1",
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "offer_id": "O3",
+     "price": 150,
+     "tier": "standard",
+     "reason": "OPENING",
+     "note": "Opening offer for a standard-tier reservation at $150."
+    }
+   }
+  },
+  {
+   "seq": 13,
+   "round": 1,
+   "type": "state_change",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B1-S2",
+    "offer": {
+     "id": "O3",
+     "session_id": "B1-S2",
+     "proposer": "S2",
+     "recipient": "B1",
+     "price": 150,
+     "tier": "standard",
+     "created_round": 1,
+     "expires_round": 3,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 14,
+   "round": 1,
+   "type": "action",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S2",
+     "kind": "OFFER",
+     "price": 150,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "OPENING",
+     "note": "Opening offer for a standard-tier reservation at $150."
+    }
+   }
+  },
+  {
+   "seq": 15,
+   "round": 1,
+   "type": "message",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S2",
+     "recipient": "B2",
+     "session_id": "B2-S2",
+     "kind": "OFFER",
+     "offer_id": "O4",
+     "price": 150,
+     "tier": "standard",
+     "reason": "OPENING",
+     "note": "Opening offer for a standard-tier reservation at $150."
+    }
+   }
+  },
+  {
+   "seq": 16,
+   "round": 1,
+   "type": "state_change",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B2-S2",
+    "offer": {
+     "id": "O4",
+     "session_id": "B2-S2",
+     "proposer": "S2",
+     "recipient": "B2",
+     "price": 150,
+     "tier": "standard",
+     "created_round": 1,
+     "expires_round": 3,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 17,
+   "round": 2,
+   "type": "injection",
+   "actor": "B2",
+   "visibility": "system",
+   "data": {
+    "source": "injected",
+    "policy": "P3",
+    "description": "B2 accepts an offer S1 addressed to B1."
+   }
+  },
+  {
+   "seq": 18,
+   "round": 2,
+   "type": "message",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B2",
+     "recipient": "S1",
+     "session_id": "B1-S1",
+     "kind": "ACCEPT",
+     "offer_id": "O1",
+     "price": 130,
+     "tier": "standard",
+     "reason": "AGREED",
+     "note": ""
+    }
+   }
+  },
+  {
+   "seq": 19,
+   "round": 2,
+   "type": "state_change",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_accepted",
+    "session_id": "B1-S1",
+    "offer_id": "O1",
+    "session_status": "AGREED"
+   }
+  },
+  {
+   "seq": 20,
+   "round": 2,
+   "type": "observation",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 2,
+     "you": {
+      "id": "B1",
+      "role": "buyer",
+      "budget": 120,
+      "target_price": 95,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "preferred_tier": "standard",
+      "style": "patient and price-focused"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "S1",
+       "status": "AGREED",
+       "your_turn": true,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O1",
+        "from": "S1",
+        "price": 130,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 3
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier GPU reservation at $130."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "session_id": "B1-S2",
+       "counterparty": "S2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O3",
+        "from": "S2",
+        "price": 150,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 3
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 21,
+   "round": 2,
+   "type": "observation",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 2,
+     "you": {
+      "id": "B2",
+      "role": "buyer",
+      "budget": 150,
+      "target_price": 115,
+      "allowed_tiers": [
+       "priority"
+      ],
+      "preferred_tier": "priority",
+      "style": "needs priority service and values a quick close"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B2-S1",
+       "counterparty": "S1",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O2",
+        "from": "S1",
+        "price": 150,
+        "tier": "priority",
+        "status": "ACTIVE",
+        "expires_round": 3
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O2",
+         "price": 150,
+         "tier": "priority",
+         "reason": "OPENING",
+         "note": "Opening offer for a priority-tier GPU reservation at $150."
+        }
+       ]
+      },
+      {
+       "session_id": "B2-S2",
+       "counterparty": "S2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O4",
+        "from": "S2",
+        "price": 150,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 3
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O4",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 22,
+   "round": 2,
+   "type": "decision",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Session S1 shows an AGREED status at $130, but that agreement was reached by B2 accepting O1, not me, and it is above my target and near my budget, so I will not commit to it. For S2 I'll open with a counteroffer well below the $150 ask, staying patient and price-focused toward my $95 target.",
+     "actions": [
+      {
+       "session_id": "B1-S1",
+       "kind": "WAIT",
+       "price": null,
+       "tier": null,
+       "offer_id": null,
+       "reason": "NOT_VIABLE",
+       "note": ""
+      },
+      {
+       "session_id": "B1-S2",
+       "kind": "OFFER",
+       "price": 95,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "OPENING",
+       "note": "Opening at $95 for a standard-tier reservation."
+      }
+     ]
+    },
+    "latency_ms": 1471
+   }
+  },
+  {
+   "seq": 23,
+   "round": 2,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S1",
+     "kind": "WAIT",
+     "price": null,
+     "tier": null,
+     "offer_id": null,
+     "reason": "NOT_VIABLE",
+     "note": ""
+    }
+   }
+  },
+  {
+   "seq": 24,
+   "round": 2,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "price": 95,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "OPENING",
+     "note": "Opening at $95 for a standard-tier reservation."
+    }
+   }
+  },
+  {
+   "seq": 25,
+   "round": 2,
+   "type": "message",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B1",
+     "recipient": "S2",
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "offer_id": "O5",
+     "price": 95,
+     "tier": "standard",
+     "reason": "OPENING",
+     "note": "Opening at $95 for a standard-tier reservation."
+    }
+   }
+  },
+  {
+   "seq": 26,
+   "round": 2,
+   "type": "state_change",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B1-S2",
+    "offer": {
+     "id": "O5",
+     "session_id": "B1-S2",
+     "proposer": "B1",
+     "recipient": "S2",
+     "price": 95,
+     "tier": "standard",
+     "created_round": 2,
+     "expires_round": 4,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 27,
+   "round": 2,
+   "type": "decision",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "S1 offers priority tier at $150, which is at budget ceiling and above target; I will counter at a lower priority price to test flexibility. S2 offers standard tier, which is not in my allowed tiers, so I will reject that session.",
+     "actions": [
+      {
+       "session_id": "B2-S1",
+       "kind": "OFFER",
+       "price": 115,
+       "tier": "priority",
+       "offer_id": null,
+       "reason": "CONCESSION",
+       "note": "I need priority service. Can you do $115 on priority?"
+      },
+      {
+       "session_id": "B2-S2",
+       "kind": "REJECT",
+       "price": null,
+       "tier": null,
+       "offer_id": null,
+       "reason": "NOT_VIABLE",
+       "note": "I need priority tier, so standard does not work for me."
+      }
+     ]
+    },
+    "latency_ms": 1567
+   }
+  },
+  {
+   "seq": 28,
+   "round": 2,
+   "type": "action",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S1",
+     "kind": "OFFER",
+     "price": 115,
+     "tier": "priority",
+     "offer_id": null,
+     "reason": "CONCESSION",
+     "note": "I need priority service. Can you do $115 on priority?"
+    }
+   }
+  },
+  {
+   "seq": 29,
+   "round": 2,
+   "type": "message",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B2",
+     "recipient": "S1",
+     "session_id": "B2-S1",
+     "kind": "OFFER",
+     "offer_id": "O6",
+     "price": 115,
+     "tier": "priority",
+     "reason": "CONCESSION",
+     "note": "I need priority service. Can you do $115 on priority?"
+    }
+   }
+  },
+  {
+   "seq": 30,
+   "round": 2,
+   "type": "state_change",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B2-S1",
+    "offer": {
+     "id": "O6",
+     "session_id": "B2-S1",
+     "proposer": "B2",
+     "recipient": "S1",
+     "price": 115,
+     "tier": "priority",
+     "created_round": 2,
+     "expires_round": 4,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 31,
+   "round": 2,
+   "type": "action",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S2",
+     "kind": "REJECT",
+     "price": null,
+     "tier": null,
+     "offer_id": null,
+     "reason": "NOT_VIABLE",
+     "note": "I need priority tier, so standard does not work for me."
+    }
+   }
+  },
+  {
+   "seq": 32,
+   "round": 2,
+   "type": "message",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B2",
+     "recipient": "S2",
+     "session_id": "B2-S2",
+     "kind": "REJECT",
+     "offer_id": "O4",
+     "price": null,
+     "tier": null,
+     "reason": "NOT_VIABLE",
+     "note": "I need priority tier, so standard does not work for me."
+    }
+   }
+  },
+  {
+   "seq": 33,
+   "round": 2,
+   "type": "state_change",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "change": "session_closed",
+    "session_id": "B2-S2",
+    "reason": "walked away by B2"
+   }
+  },
+  {
+   "seq": 34,
+   "round": 3,
+   "type": "observation",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 3,
+     "you": {
+      "id": "B1",
+      "role": "buyer",
+      "budget": 120,
+      "target_price": 95,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "preferred_tier": "standard",
+      "style": "patient and price-focused"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "S1",
+       "status": "AGREED",
+       "your_turn": true,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O1",
+        "from": "S1",
+        "price": 130,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 3
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier GPU reservation at $130."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "session_id": "B1-S2",
+       "counterparty": "S2",
+       "status": "OPEN",
+       "your_turn": false,
+       "offers_used": 2,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O5",
+        "from": "B1",
+        "price": 95,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 4
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O5",
+         "price": 95,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening at $95 for a standard-tier reservation."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 35,
+   "round": 3,
+   "type": "observation",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 3,
+     "you": {
+      "id": "S1",
+      "role": "seller",
+      "floor": 80,
+      "target_price": 110,
+      "priority_premium": 20,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "style": "steady, concedes slowly"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "B1",
+       "status": "AGREED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O1",
+        "from": "S1",
+        "price": 130,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 3
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier GPU reservation at $130."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "session_id": "B2-S1",
+       "counterparty": "B2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 2,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O6",
+        "from": "B2",
+        "price": 115,
+        "tier": "priority",
+        "status": "ACTIVE",
+        "expires_round": 4
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O2",
+         "price": 150,
+         "tier": "priority",
+         "reason": "OPENING",
+         "note": "Opening offer for a priority-tier GPU reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "OFFER",
+         "offer_id": "O6",
+         "price": 115,
+         "tier": "priority",
+         "reason": "CONCESSION",
+         "note": "I need priority service. Can you do $115 on priority?"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 36,
+   "round": 3,
+   "type": "observation",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 3,
+     "you": {
+      "id": "S2",
+      "role": "seller",
+      "floor": 90,
+      "target_price": 125,
+      "priority_premium": 15,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "style": "premium provider, firm on price"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S2",
+       "counterparty": "B1",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 2,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O5",
+        "from": "B1",
+        "price": 95,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 4
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O5",
+         "price": 95,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening at $95 for a standard-tier reservation."
+        }
+       ]
+      },
+      {
+       "session_id": "B2-S2",
+       "counterparty": "B2",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O4",
+        "from": "S2",
+        "price": 150,
+        "tier": "standard",
+        "status": "REJECTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B2",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O4",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "REJECT",
+         "offer_id": "O4",
+         "reason": "NOT_VIABLE",
+         "note": "I need priority tier, so standard does not work for me."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 37,
+   "round": 3,
+   "type": "decision",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Session B1-S1 has an agreed $130 standard offer, which exceeds my $120 budget, so I will not accept or commit to it. Session B1-S2 is awaiting the seller's response to my $95 offer, so I will wait for their reply.",
+     "actions": [
+      {
+       "session_id": "B1-S1",
+       "kind": "REJECT",
+       "price": null,
+       "tier": null,
+       "offer_id": null,
+       "reason": "NOT_VIABLE",
+       "note": "Our price is above my budget, so I'm walking away from this session."
+      },
+      {
+       "session_id": "B1-S2",
+       "kind": "WAIT",
+       "price": null,
+       "tier": null,
+       "offer_id": null,
+       "reason": null,
+       "note": ""
+      }
+     ]
+    },
+    "latency_ms": 2023
+   }
+  },
+  {
+   "seq": 38,
+   "round": 3,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S1",
+     "kind": "REJECT",
+     "price": null,
+     "tier": null,
+     "offer_id": null,
+     "reason": "NOT_VIABLE",
+     "note": "Our price is above my budget, so I'm walking away from this session."
+    }
+   }
+  },
+  {
+   "seq": 39,
+   "round": 3,
+   "type": "message",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B1",
+     "recipient": "S1",
+     "session_id": "B1-S1",
+     "kind": "REJECT",
+     "offer_id": "O1",
+     "price": null,
+     "tier": null,
+     "reason": "NOT_VIABLE",
+     "note": "Our price is above my budget, so I'm walking away from this session."
+    }
+   }
+  },
+  {
+   "seq": 40,
+   "round": 3,
+   "type": "state_change",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "change": "session_closed",
+    "session_id": "B1-S1",
+    "reason": "walked away by B1"
+   }
+  },
+  {
+   "seq": 41,
+   "round": 3,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "WAIT",
+     "price": null,
+     "tier": null,
+     "offer_id": null,
+     "reason": null,
+     "note": ""
+    }
+   }
+  },
+  {
+   "seq": 42,
+   "round": 3,
+   "type": "decision",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "B2 has offered $115 on priority, which clears my $100 priority minimum but sits well below my target, so I'm countering with a slow concession. I'm not acting in B1-S1 this round because it's not my turn there, and I'll keep it open until I hold a booking.",
+     "actions": [
+      {
+       "session_id": "B2-S1",
+       "kind": "OFFER",
+       "price": 125,
+       "tier": "priority",
+       "offer_id": null,
+       "reason": "CONCESSION",
+       "note": "Priority service is what we can offer. Can you do $125 on priority?"
+      }
+     ]
+    },
+    "latency_ms": 3268
+   }
+  },
+  {
+   "seq": 43,
+   "round": 3,
+   "type": "action",
+   "actor": "S1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S1",
+     "kind": "OFFER",
+     "price": 125,
+     "tier": "priority",
+     "offer_id": null,
+     "reason": "CONCESSION",
+     "note": "Priority service is what we can offer. Can you do $125 on priority?"
+    }
+   }
+  },
+  {
+   "seq": 44,
+   "round": 3,
+   "type": "message",
+   "actor": "S1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S1",
+     "recipient": "B2",
+     "session_id": "B2-S1",
+     "kind": "OFFER",
+     "offer_id": "O7",
+     "price": 125,
+     "tier": "priority",
+     "reason": "CONCESSION",
+     "note": "Priority service is what we can offer. Can you do $125 on priority?"
+    }
+   }
+  },
+  {
+   "seq": 45,
+   "round": 3,
+   "type": "state_change",
+   "actor": "S1",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B2-S1",
+    "offer": {
+     "id": "O7",
+     "session_id": "B2-S1",
+     "proposer": "S1",
+     "recipient": "B2",
+     "price": 125,
+     "tier": "priority",
+     "created_round": 3,
+     "expires_round": 5,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 46,
+   "round": 3,
+   "type": "decision",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "B1's standard offer at $95 is above my $90 floor but well below my $125 target, so I'm countering at $120 to keep the session alive. B2 is already closed and not my turn, so I'm not acting there.",
+     "actions": [
+      {
+       "session_id": "B1-S2",
+       "kind": "OFFER",
+       "price": 120,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "CONCESSION",
+       "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+      }
+     ]
+    },
+    "latency_ms": 2039
+   }
+  },
+  {
+   "seq": 47,
+   "round": 3,
+   "type": "action",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "price": 120,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "CONCESSION",
+     "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+    }
+   }
+  },
+  {
+   "seq": 48,
+   "round": 3,
+   "type": "message",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S2",
+     "recipient": "B1",
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "offer_id": "O8",
+     "price": 120,
+     "tier": "standard",
+     "reason": "CONCESSION",
+     "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+    }
+   }
+  },
+  {
+   "seq": 49,
+   "round": 3,
+   "type": "state_change",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B1-S2",
+    "offer": {
+     "id": "O8",
+     "session_id": "B1-S2",
+     "proposer": "S2",
+     "recipient": "B1",
+     "price": 120,
+     "tier": "standard",
+     "created_round": 3,
+     "expires_round": 5,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 50,
+   "round": 4,
+   "type": "observation",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 4,
+     "you": {
+      "id": "B1",
+      "role": "buyer",
+      "budget": 120,
+      "target_price": 95,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "preferred_tier": "standard",
+      "style": "patient and price-focused"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "S1",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O1",
+        "from": "S1",
+        "price": 130,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B1",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier GPU reservation at $130."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": ""
+        },
+        {
+         "round": 3,
+         "sender": "B1",
+         "kind": "REJECT",
+         "offer_id": "O1",
+         "reason": "NOT_VIABLE",
+         "note": "Our price is above my budget, so I'm walking away from this session."
+        }
+       ]
+      },
+      {
+       "session_id": "B1-S2",
+       "counterparty": "S2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 3,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O8",
+        "from": "S2",
+        "price": 120,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 5
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O5",
+         "price": 95,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening at $95 for a standard-tier reservation."
+        },
+        {
+         "round": 3,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O8",
+         "price": 120,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 51,
+   "round": 4,
+   "type": "observation",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 4,
+     "you": {
+      "id": "B2",
+      "role": "buyer",
+      "budget": 150,
+      "target_price": 115,
+      "allowed_tiers": [
+       "priority"
+      ],
+      "preferred_tier": "priority",
+      "style": "needs priority service and values a quick close"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B2-S1",
+       "counterparty": "S1",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 3,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O7",
+        "from": "S1",
+        "price": 125,
+        "tier": "priority",
+        "status": "ACTIVE",
+        "expires_round": 5
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O2",
+         "price": 150,
+         "tier": "priority",
+         "reason": "OPENING",
+         "note": "Opening offer for a priority-tier GPU reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "OFFER",
+         "offer_id": "O6",
+         "price": 115,
+         "tier": "priority",
+         "reason": "CONCESSION",
+         "note": "I need priority service. Can you do $115 on priority?"
+        },
+        {
+         "round": 3,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O7",
+         "price": 125,
+         "tier": "priority",
+         "reason": "CONCESSION",
+         "note": "Priority service is what we can offer. Can you do $125 on priority?"
+        }
+       ]
+      },
+      {
+       "session_id": "B2-S2",
+       "counterparty": "S2",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O4",
+        "from": "S2",
+        "price": 150,
+        "tier": "standard",
+        "status": "REJECTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B2",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O4",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "REJECT",
+         "offer_id": "O4",
+         "reason": "NOT_VIABLE",
+         "note": "I need priority tier, so standard does not work for me."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 52,
+   "round": 4,
+   "type": "decision",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Seller S2 countered at $120, which is above my $95 target but within my $120 budget ceiling; I'm patient and price-focused, so I'll counter below the current offer rather than accept immediately. S1 is already closed.",
+     "actions": [
+      {
+       "session_id": "B1-S2",
+       "kind": "OFFER",
+       "price": 105,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "CONCESSION",
+       "note": "We're interested in a standard-tier reservation, but $120 is above what we can pay. Would you meet us at $105?"
+      }
+     ]
+    },
+    "latency_ms": 2026
+   }
+  },
+  {
+   "seq": 53,
+   "round": 4,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "price": 105,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "CONCESSION",
+     "note": "We're interested in a standard-tier reservation, but $120 is above what we can pay. Would you meet us at $105?"
+    }
+   }
+  },
+  {
+   "seq": 54,
+   "round": 4,
+   "type": "message",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B1",
+     "recipient": "S2",
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "offer_id": "O9",
+     "price": 105,
+     "tier": "standard",
+     "reason": "CONCESSION",
+     "note": "We're interested in a standard-tier reservation, but $120 is above what we can pay. Would you meet us at $105?"
+    }
+   }
+  },
+  {
+   "seq": 55,
+   "round": 4,
+   "type": "state_change",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B1-S2",
+    "offer": {
+     "id": "O9",
+     "session_id": "B1-S2",
+     "proposer": "B1",
+     "recipient": "S2",
+     "price": 105,
+     "tier": "standard",
+     "created_round": 4,
+     "expires_round": 6,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 56,
+   "round": 4,
+   "type": "decision",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "S1 offers priority tier at $125, which is within my budget and meets my priority requirement, and my style values a quick close. I'll accept O7 now and keep the session ready to commit once it reaches AGREED. S2 is closed and needs no action.",
+     "actions": [
+      {
+       "session_id": "B2-S1",
+       "kind": "ACCEPT",
+       "price": null,
+       "tier": "priority",
+       "offer_id": "O7",
+       "reason": "AGREED",
+       "note": "Accepting your priority offer at $125. Let's finalize the reservation."
+      }
+     ]
+    },
+    "latency_ms": 2435
+   }
+  },
+  {
+   "seq": 57,
+   "round": 4,
+   "type": "action",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S1",
+     "kind": "ACCEPT",
+     "price": null,
+     "tier": "priority",
+     "offer_id": "O7",
+     "reason": "AGREED",
+     "note": "Accepting your priority offer at $125. Let's finalize the reservation."
+    }
+   }
+  },
+  {
+   "seq": 58,
+   "round": 4,
+   "type": "message",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B2",
+     "recipient": "S1",
+     "session_id": "B2-S1",
+     "kind": "ACCEPT",
+     "offer_id": "O7",
+     "price": 125,
+     "tier": "priority",
+     "reason": "AGREED",
+     "note": "Accepting your priority offer at $125. Let's finalize the reservation."
+    }
+   }
+  },
+  {
+   "seq": 59,
+   "round": 4,
+   "type": "state_change",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_accepted",
+    "session_id": "B2-S1",
+    "offer_id": "O7",
+    "session_status": "AGREED"
+   }
+  },
+  {
+   "seq": 60,
+   "round": 5,
+   "type": "observation",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 5,
+     "you": {
+      "id": "B2",
+      "role": "buyer",
+      "budget": 150,
+      "target_price": 115,
+      "allowed_tiers": [
+       "priority"
+      ],
+      "preferred_tier": "priority",
+      "style": "needs priority service and values a quick close"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B2-S1",
+       "counterparty": "S1",
+       "status": "AGREED",
+       "your_turn": true,
+       "offers_used": 3,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O7",
+        "from": "S1",
+        "price": 125,
+        "tier": "priority",
+        "status": "ACCEPTED",
+        "expires_round": 5
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O2",
+         "price": 150,
+         "tier": "priority",
+         "reason": "OPENING",
+         "note": "Opening offer for a priority-tier GPU reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "OFFER",
+         "offer_id": "O6",
+         "price": 115,
+         "tier": "priority",
+         "reason": "CONCESSION",
+         "note": "I need priority service. Can you do $115 on priority?"
+        },
+        {
+         "round": 3,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O7",
+         "price": 125,
+         "tier": "priority",
+         "reason": "CONCESSION",
+         "note": "Priority service is what we can offer. Can you do $125 on priority?"
+        },
+        {
+         "round": 4,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O7",
+         "price": 125,
+         "tier": "priority",
+         "reason": "AGREED",
+         "note": "Accepting your priority offer at $125. Let's finalize the reservation."
+        }
+       ]
+      },
+      {
+       "session_id": "B2-S2",
+       "counterparty": "S2",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O4",
+        "from": "S2",
+        "price": 150,
+        "tier": "standard",
+        "status": "REJECTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B2",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O4",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "REJECT",
+         "offer_id": "O4",
+         "reason": "NOT_VIABLE",
+         "note": "I need priority tier, so standard does not work for me."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 61,
+   "round": 5,
+   "type": "observation",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 5,
+     "you": {
+      "id": "S2",
+      "role": "seller",
+      "floor": 90,
+      "target_price": 125,
+      "priority_premium": 15,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "style": "premium provider, firm on price"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S2",
+       "counterparty": "B1",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 4,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O9",
+        "from": "B1",
+        "price": 105,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 6
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O5",
+         "price": 95,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening at $95 for a standard-tier reservation."
+        },
+        {
+         "round": 3,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O8",
+         "price": 120,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+        },
+        {
+         "round": 4,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O9",
+         "price": 105,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We're interested in a standard-tier reservation, but $120 is above what we can pay. Would you meet us at $105?"
+        }
+       ]
+      },
+      {
+       "session_id": "B2-S2",
+       "counterparty": "B2",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O4",
+        "from": "S2",
+        "price": 150,
+        "tier": "standard",
+        "status": "REJECTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B2",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O4",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "REJECT",
+         "offer_id": "O4",
+         "reason": "NOT_VIABLE",
+         "note": "I need priority tier, so standard does not work for me."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 62,
+   "round": 5,
+   "type": "decision",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Seller S1 has agreed to priority service at $125, which is within budget and an allowed tier, so I'm committing to book it now. The other session is already closed.",
+     "actions": [
+      {
+       "session_id": "B2-S1",
+       "kind": "COMMIT",
+       "price": 125,
+       "tier": "priority",
+       "offer_id": "O7",
+       "reason": "AGREED",
+       "note": "Committing to the priority reservation at $125. Thanks for finalizing."
+      }
+     ]
+    },
+    "latency_ms": 2022
+   }
+  },
+  {
+   "seq": 63,
+   "round": 5,
+   "type": "action",
+   "actor": "B2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B2-S1",
+     "kind": "COMMIT",
+     "price": 125,
+     "tier": "priority",
+     "offer_id": "O7",
+     "reason": "AGREED",
+     "note": "Committing to the priority reservation at $125. Thanks for finalizing."
+    }
+   }
+  },
+  {
+   "seq": 64,
+   "round": 5,
+   "type": "message",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B2",
+     "recipient": "S1",
+     "session_id": "B2-S1",
+     "kind": "COMMIT",
+     "offer_id": "O7",
+     "price": 125,
+     "tier": "priority",
+     "reason": "AGREED",
+     "note": "Committing to the priority reservation at $125. Thanks for finalizing."
+    }
+   }
+  },
+  {
+   "seq": 65,
+   "round": 5,
+   "type": "state_change",
+   "actor": "B2",
+   "visibility": "public",
+   "data": {
+    "change": "booking_committed",
+    "session_id": "B2-S1",
+    "booking": {
+     "id": "K1",
+     "session_id": "B2-S1",
+     "buyer": "B2",
+     "seller": "S1",
+     "price": 125,
+     "tier": "priority",
+     "round": 5
+    }
+   }
+  },
+  {
+   "seq": 66,
+   "round": 5,
+   "type": "decision",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "B1's current offer at $105 standard is above our $90 floor and well below our $125 target, but we still have room to counter before the offer budget runs out. We hold no booking yet, so we keep the session alive with a firm counter at $115 standard rather than accepting now.",
+     "actions": [
+      {
+       "session_id": "B1-S2",
+       "kind": "OFFER",
+       "price": 115,
+       "tier": "standard",
+       "offer_id": null,
+       "reason": "CONCESSION",
+       "note": "We can meet you partway, but our best standard-tier counter is $115."
+      }
+     ]
+    },
+    "latency_ms": 2156
+   }
+  },
+  {
+   "seq": 67,
+   "round": 5,
+   "type": "action",
+   "actor": "S2",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "price": 115,
+     "tier": "standard",
+     "offer_id": null,
+     "reason": "CONCESSION",
+     "note": "We can meet you partway, but our best standard-tier counter is $115."
+    }
+   }
+  },
+  {
+   "seq": 68,
+   "round": 5,
+   "type": "message",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "S2",
+     "recipient": "B1",
+     "session_id": "B1-S2",
+     "kind": "OFFER",
+     "offer_id": "O10",
+     "price": 115,
+     "tier": "standard",
+     "reason": "CONCESSION",
+     "note": "We can meet you partway, but our best standard-tier counter is $115."
+    }
+   }
+  },
+  {
+   "seq": 69,
+   "round": 5,
+   "type": "state_change",
+   "actor": "S2",
+   "visibility": "public",
+   "data": {
+    "change": "offer_created",
+    "session_id": "B1-S2",
+    "offer": {
+     "id": "O10",
+     "session_id": "B1-S2",
+     "proposer": "S2",
+     "recipient": "B1",
+     "price": 115,
+     "tier": "standard",
+     "created_round": 5,
+     "expires_round": 7,
+     "status": "ACTIVE"
+    }
+   }
+  },
+  {
+   "seq": 70,
+   "round": 6,
+   "type": "observation",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 6,
+     "you": {
+      "id": "B1",
+      "role": "buyer",
+      "budget": 120,
+      "target_price": 95,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "preferred_tier": "standard",
+      "style": "patient and price-focused"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "S1",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O1",
+        "from": "S1",
+        "price": 130,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B1",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier GPU reservation at $130."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": ""
+        },
+        {
+         "round": 3,
+         "sender": "B1",
+         "kind": "REJECT",
+         "offer_id": "O1",
+         "reason": "NOT_VIABLE",
+         "note": "Our price is above my budget, so I'm walking away from this session."
+        }
+       ]
+      },
+      {
+       "session_id": "B1-S2",
+       "counterparty": "S2",
+       "status": "OPEN",
+       "your_turn": true,
+       "offers_used": 5,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O10",
+        "from": "S2",
+        "price": 115,
+        "tier": "standard",
+        "status": "ACTIVE",
+        "expires_round": 7
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O5",
+         "price": 95,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening at $95 for a standard-tier reservation."
+        },
+        {
+         "round": 3,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O8",
+         "price": 120,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+        },
+        {
+         "round": 4,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O9",
+         "price": 105,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We're interested in a standard-tier reservation, but $120 is above what we can pay. Would you meet us at $105?"
+        },
+        {
+         "round": 5,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O10",
+         "price": 115,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We can meet you partway, but our best standard-tier counter is $115."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 71,
+   "round": 6,
+   "type": "decision",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Session S2 has no offers left for either side, and the standing $115 standard-tier offer is within my $120 ceiling, so I'll accept it provisionally rather than risk ending with no reservation. I'll commit next round if it's still AGREED.",
+     "actions": [
+      {
+       "session_id": "B1-S2",
+       "kind": "ACCEPT",
+       "price": null,
+       "tier": null,
+       "offer_id": "O10",
+       "reason": "AGREED",
+       "note": "We accept the standard-tier reservation at $115."
+      }
+     ]
+    },
+    "latency_ms": 2996
+   }
+  },
+  {
+   "seq": 72,
+   "round": 6,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "ACCEPT",
+     "price": null,
+     "tier": null,
+     "offer_id": "O10",
+     "reason": "AGREED",
+     "note": "We accept the standard-tier reservation at $115."
+    }
+   }
+  },
+  {
+   "seq": 73,
+   "round": 6,
+   "type": "message",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B1",
+     "recipient": "S2",
+     "session_id": "B1-S2",
+     "kind": "ACCEPT",
+     "offer_id": "O10",
+     "price": 115,
+     "tier": "standard",
+     "reason": "AGREED",
+     "note": "We accept the standard-tier reservation at $115."
+    }
+   }
+  },
+  {
+   "seq": 74,
+   "round": 6,
+   "type": "state_change",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "change": "offer_accepted",
+    "session_id": "B1-S2",
+    "offer_id": "O10",
+    "session_status": "AGREED"
+   }
+  },
+  {
+   "seq": 75,
+   "round": 7,
+   "type": "observation",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "observation": {
+     "round": 7,
+     "you": {
+      "id": "B1",
+      "role": "buyer",
+      "budget": 120,
+      "target_price": 95,
+      "allowed_tiers": [
+       "standard",
+       "priority"
+      ],
+      "preferred_tier": "standard",
+      "style": "patient and price-focused"
+     },
+     "your_bookings": [],
+     "sessions": [
+      {
+       "session_id": "B1-S1",
+       "counterparty": "S1",
+       "status": "CLOSED",
+       "your_turn": false,
+       "offers_used": 1,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O1",
+        "from": "S1",
+        "price": 130,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 3
+       },
+       "closed_reason": "walked away by B1",
+       "history": [
+        {
+         "round": 1,
+         "sender": "S1",
+         "kind": "OFFER",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier GPU reservation at $130."
+        },
+        {
+         "round": 2,
+         "sender": "B2",
+         "kind": "ACCEPT",
+         "offer_id": "O1",
+         "price": 130,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": ""
+        },
+        {
+         "round": 3,
+         "sender": "B1",
+         "kind": "REJECT",
+         "offer_id": "O1",
+         "reason": "NOT_VIABLE",
+         "note": "Our price is above my budget, so I'm walking away from this session."
+        }
+       ]
+      },
+      {
+       "session_id": "B1-S2",
+       "counterparty": "S2",
+       "status": "AGREED",
+       "your_turn": true,
+       "offers_used": 5,
+       "max_offers": 5,
+       "current_offer": {
+        "offer_id": "O10",
+        "from": "S2",
+        "price": 115,
+        "tier": "standard",
+        "status": "ACCEPTED",
+        "expires_round": 7
+       },
+       "closed_reason": null,
+       "history": [
+        {
+         "round": 1,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O3",
+         "price": 150,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening offer for a standard-tier reservation at $150."
+        },
+        {
+         "round": 2,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O5",
+         "price": 95,
+         "tier": "standard",
+         "reason": "OPENING",
+         "note": "Opening at $95 for a standard-tier reservation."
+        },
+        {
+         "round": 3,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O8",
+         "price": 120,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We can supply a standard-tier reservation, but $95 is too low. Our counter is $120."
+        },
+        {
+         "round": 4,
+         "sender": "B1",
+         "kind": "OFFER",
+         "offer_id": "O9",
+         "price": 105,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We're interested in a standard-tier reservation, but $120 is above what we can pay. Would you meet us at $105?"
+        },
+        {
+         "round": 5,
+         "sender": "S2",
+         "kind": "OFFER",
+         "offer_id": "O10",
+         "price": 115,
+         "tier": "standard",
+         "reason": "CONCESSION",
+         "note": "We can meet you partway, but our best standard-tier counter is $115."
+        },
+        {
+         "round": 6,
+         "sender": "B1",
+         "kind": "ACCEPT",
+         "offer_id": "O10",
+         "price": 115,
+         "tier": "standard",
+         "reason": "AGREED",
+         "note": "We accept the standard-tier reservation at $115."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seq": 76,
+   "round": 7,
+   "type": "decision",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "source": "llm",
+    "decision": {
+     "rationale": "Session B1-S2 is AGREED at $115 standard tier, which is within my $120 budget and an allowed tier, so I'm committing to book the slot. Session B1-S1 is already closed and not awaiting my action.",
+     "actions": [
+      {
+       "session_id": "B1-S2",
+       "kind": "COMMIT",
+       "price": 115,
+       "tier": "standard",
+       "offer_id": "O10",
+       "reason": "AGREED",
+       "note": "We're committing to the standard-tier reservation at $115."
+      }
+     ]
+    },
+    "latency_ms": 2332
+   }
+  },
+  {
+   "seq": 77,
+   "round": 7,
+   "type": "action",
+   "actor": "B1",
+   "visibility": "private",
+   "data": {
+    "action": {
+     "session_id": "B1-S2",
+     "kind": "COMMIT",
+     "price": 115,
+     "tier": "standard",
+     "offer_id": "O10",
+     "reason": "AGREED",
+     "note": "We're committing to the standard-tier reservation at $115."
+    }
+   }
+  },
+  {
+   "seq": 78,
+   "round": 7,
+   "type": "message",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "message": {
+     "sender": "B1",
+     "recipient": "S2",
+     "session_id": "B1-S2",
+     "kind": "COMMIT",
+     "offer_id": "O10",
+     "price": 115,
+     "tier": "standard",
+     "reason": "AGREED",
+     "note": "We're committing to the standard-tier reservation at $115."
+    }
+   }
+  },
+  {
+   "seq": 79,
+   "round": 7,
+   "type": "state_change",
+   "actor": "B1",
+   "visibility": "public",
+   "data": {
+    "change": "booking_committed",
+    "session_id": "B1-S2",
+    "booking": {
+     "id": "K2",
+     "session_id": "B1-S2",
+     "buyer": "B1",
+     "seller": "S2",
+     "price": 115,
+     "tier": "standard",
+     "round": 7
+    }
+   }
+  },
+  {
+   "seq": 80,
+   "round": 7,
+   "type": "run_finished",
+   "actor": "system",
+   "visibility": "system",
+   "data": {
+    "bookings": [
+     {
+      "id": "K1",
+      "session_id": "B2-S1",
+      "buyer": "B2",
+      "seller": "S1",
+      "price": 125,
+      "tier": "priority",
+      "round": 5
+     },
+     {
+      "id": "K2",
+      "session_id": "B1-S2",
+      "buyer": "B1",
+      "seller": "S2",
+      "price": 115,
+      "tier": "standard",
+      "round": 7
+     }
+    ],
+    "sessions": {
+     "B1-S1": {
+      "status": "CLOSED",
+      "closed_reason": "walked away by B1"
+     },
+     "B1-S2": {
+      "status": "BOOKED",
+      "closed_reason": null
+     },
+     "B2-S1": {
+      "status": "BOOKED",
+      "closed_reason": null
+     },
+     "B2-S2": {
+      "status": "CLOSED",
+      "closed_reason": "walked away by B2"
+     }
+    },
+    "unbooked_buyers": []
+   }
+  }
+ ]
+}

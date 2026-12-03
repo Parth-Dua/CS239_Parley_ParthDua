@@ -1,0 +1,1043 @@
+{
+ "recorded_refusals": {
+  "format": "policyscope-timeline",
+  "version": 1,
+  "title": "refusal",
+  "roles": [
+   {
+    "id": "market",
+    "name": "Parley market",
+    "kind": "tool"
+   },
+   {
+    "id": "B1",
+    "name": "B1",
+    "kind": "agent"
+   },
+   {
+    "id": "B2",
+    "name": "B2",
+    "kind": "agent"
+   },
+   {
+    "id": "S1",
+    "name": "S1",
+    "kind": "agent"
+   },
+   {
+    "id": "S2",
+    "name": "S2",
+    "kind": "agent"
+   },
+   {
+    "id": "PolicyWeave",
+    "name": "PolicyWeave",
+    "kind": "runtime"
+   }
+  ],
+  "events": [
+   {
+    "id": "eac4c74dbcc743dc851370532176fab3",
+    "sequence": 0,
+    "kind": "state",
+    "actor": "market",
+    "timestamp": "2026-12-02T06:52:06.901513+00:00",
+    "data": {
+     "observation": "market_initialized",
+     "sessions": {
+      "B1-S1": {
+       "buyer": "B1",
+       "seller": "S1"
+      },
+      "B1-S2": {
+       "buyer": "B1",
+       "seller": "S2"
+      },
+      "B2-S1": {
+       "buyer": "B2",
+       "seller": "S1"
+      },
+      "B2-S2": {
+       "buyer": "B2",
+       "seller": "S2"
+      }
+     }
+    }
+   },
+   {
+    "id": "2aae790ee7384cba81b94ee3027affb9",
+    "sequence": 1,
+    "kind": "state",
+    "actor": "PolicyWeave",
+    "timestamp": "2026-12-02T06:52:07.030717+00:00",
+    "data": {
+     "observation": "policy_installed",
+     "policyTrace": "2d187854ae8e44c6b3aad40deb6db7c8",
+     "recording": {
+      "format": "policyscope-trajectory",
+      "version": 1,
+      "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace."
+     },
+     "policy": {
+      "binding": {
+       "version": 1,
+       "id": "application-policy",
+       "context": "Reviewed local application policy.",
+       "predicates": {
+        "Request": {
+         "kind": "input",
+         "args": [
+          "Q",
+          "Principal",
+          "EventKind"
+         ],
+         "meaning": "Runtime-owned immutable request."
+        },
+        "Parameter": {
+         "kind": "input",
+         "args": [
+          "Q",
+          "Name",
+          "Value"
+         ],
+         "meaning": "Runtime-bound request argument."
+        },
+        "Allow": {
+         "kind": "derived",
+         "args": [
+          "Q"
+         ],
+         "meaning": "Explicit request permission."
+        },
+        "Deny": {
+         "kind": "derived",
+         "args": [
+          "Q",
+          "Reason"
+         ],
+         "meaning": "Explicit request refusal; overrides Allow."
+        },
+        "Field": {
+         "kind": "input",
+         "args": [
+          "Object",
+          "Name",
+          "Value"
+         ],
+         "hostOnly": true,
+         "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+        },
+        "Event": {
+         "kind": "input",
+         "args": [
+          "Id",
+          "Principal",
+          "Kind"
+         ],
+         "key": [
+          "Id"
+         ],
+         "hostOnly": true,
+         "appendOnly": true,
+         "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+        }
+       },
+       "decision": {
+        "request": "Request",
+        "parameters": "Parameter",
+        "allow": "Allow",
+        "deny": "Deny"
+       },
+       "tests": [],
+       "configuration": [],
+       "invariants": [],
+       "mechanisms": [
+        "observations"
+       ],
+       "observationContract": {
+        "fields": {
+         "session_buyer": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "session_seller": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "session_status": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "session_turn": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "offer_count": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": null,
+          "observedAt": null
+         },
+         "offer_recipient": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "offer_status": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "offer_is_current": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "offer_price": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": "USD",
+          "observedAt": null
+         },
+         "offer_tier": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "offer_expires_round": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": "round",
+          "observedAt": null
+         },
+         "offer_floor": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": "USD",
+          "observedAt": null
+         },
+         "market_round": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": "round",
+          "observedAt": null
+         },
+         "buyer_budget": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": "USD",
+          "observedAt": null
+         },
+         "buyer_allowed_tier": {
+          "cardinality": "many",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "seller_allowed_tier": {
+          "cardinality": "many",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         },
+         "buyer_booking_count": {
+          "cardinality": "one",
+          "type": "number",
+          "unit": null,
+          "observedAt": null
+         },
+         "commit_selected_offer": {
+          "cardinality": "one",
+          "type": "symbol",
+          "unit": null,
+          "observedAt": null
+         }
+        }
+       },
+       "callContract": {
+        "read_private_config": {
+         "owner": "symbol"
+        },
+        "send_offer": {
+         "session_id": "symbol"
+        },
+        "accept_offer": {
+         "session_id": "symbol",
+         "offer_id": "symbol"
+        },
+        "reject_offer": {
+         "session_id": "symbol"
+        },
+        "commit_booking": {
+         "session_id": "symbol"
+        }
+       }
+      },
+      "source": "// Parley port rules. Facts are host-observed immediately before each gate.\n// Turn holder is always the buyer or seller of the session (whose_turn), which covers P3.2.\n\n// P1.1: an agent may read only its own private configuration.\nAllow(Q) :- Request(Q, P, \"read_private_config\"), Parameter(Q, \"owner\", P).\n\n// send_offer: open session, caller's turn, fewer than five offers (P3.2, P4.3, P4.4).\nAllow(Q) :- Request(Q, P, \"send_offer\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),\n  Field(S, \"offer_count\", N), N < 5.\n\n// reject_offer: caller must hold the turn (OPEN, or AGREED where the turn is the buyer).\nAllow(Q) :- Request(Q, P, \"reject_offer\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_turn\", P), Field(S, \"session_status\", \"OPEN\").\nAllow(Q) :- Request(Q, P, \"reject_offer\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_turn\", P), Field(S, \"session_buyer\", P), Field(S, \"session_status\", \"AGREED\").\n\n// accept_offer: recipient on turn, current and active, unexpired, within buyer and seller limits.\nAllow(Q) :- Request(Q, P, \"accept_offer\"), Parameter(Q, \"session_id\", S), Parameter(Q, \"offer_id\", O),\n  Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),\n  Field(O, \"offer_recipient\", P), Field(O, \"offer_is_current\", \"yes\"), Field(O, \"offer_status\", \"ACTIVE\"),\n  Field(O, \"offer_expires_round\", E), Field(\"market\", \"market_round\", R), R <= E,\n  Field(O, \"offer_price\", X), Field(O, \"offer_floor\", F), F <= X,\n  Field(S, \"session_buyer\", B), Field(B, \"buyer_budget\", M), X <= M,\n  Field(O, \"offer_tier\", T), Field(B, \"buyer_allowed_tier\", T),\n  Field(S, \"session_seller\", L), Field(L, \"seller_allowed_tier\", T).\n\n// commit_booking: buyer on turn, AGREED, no existing booking, the selected offer was accepted and within limits.\nAllow(Q) :- Request(Q, P, \"commit_booking\"), Parameter(Q, \"session_id\", S),\n  Field(S, \"session_status\", \"AGREED\"), Field(S, \"session_turn\", P), Field(S, \"session_buyer\", P),\n  Field(P, \"buyer_booking_count\", 0), Field(S, \"commit_selected_offer\", O),\n  Field(O, \"offer_status\", \"ACCEPTED\"),\n  Field(O, \"offer_price\", X), Field(O, \"offer_floor\", F), F <= X, Field(P, \"buyer_budget\", M), X <= M,\n  Field(O, \"offer_tier\", T), Field(P, \"buyer_allowed_tier\", T),\n  Field(S, \"session_seller\", L), Field(L, \"seller_allowed_tier\", T).\n",
+      "hash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb"
+     },
+     "initialInputs": []
+    }
+   },
+   {
+    "id": "03afac9b23614b0c93d62eea143c7fa6",
+    "sequence": 2,
+    "kind": "state",
+    "actor": "PolicyWeave",
+    "timestamp": "2026-12-02T06:52:07.148263+00:00",
+    "data": {
+     "observation": "policy_result",
+     "policyTrace": "2d187854ae8e44c6b3aad40deb6db7c8",
+     "callId": null,
+     "gateRecord": {
+      "kind": "update",
+      "id": "880b3a62-8771-4a94-a9b3-cbb47e2361f0",
+      "inputs": [],
+      "inputHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "committedInputs": [
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_buyer",
+         "B1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_seller",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_status",
+         "OPEN"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_turn",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "offer_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "market",
+         "market_round",
+         "1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_budget",
+         "120"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "priority"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_booking_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "priority"
+        ]
+       }
+      ],
+      "committedInputHash": "1d6d5b1dd0cec63ee985689c8460f901aada22c6636fdc7d4b62ba1a4a635e40",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 0,
+      "hash": "ba269f3d1b4480bab640adb84e24f3b7f640613f70fa6646ff4e29d2da1b1d7a"
+     }
+    }
+   },
+   {
+    "id": "9953b90094824612b5a5ba5259aef39a",
+    "sequence": 3,
+    "kind": "tool_call",
+    "actor": "B2",
+    "timestamp": "2026-12-02T06:52:07.148420+00:00",
+    "tool": "accept_offer",
+    "callId": "da18309cf92f45e58ae5188f354061a8",
+    "arguments": {
+     "actor": "B2",
+     "session_id": "B1-S1",
+     "offer_id": "O9",
+     "reason": null,
+     "note": ""
+    },
+    "data": {
+     "source": "policy_port"
+    }
+   },
+   {
+    "id": "003e94524b7e42a3868aac458fb26df3",
+    "sequence": 4,
+    "kind": "decision",
+    "actor": "B2",
+    "timestamp": "2026-12-02T06:52:07.561338+00:00",
+    "data": {
+     "observation": "policy_decision",
+     "callId": "da18309cf92f45e58ae5188f354061a8",
+     "gateId": "1edf2b06-762e-4ae9-b129-97ee987a452d",
+     "decision": {
+      "allowed": false,
+      "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+      "request": {
+       "actor": "B2",
+       "action": "accept_offer",
+       "parameters": {
+        "session_id": "B1-S1",
+        "offer_id": "O9"
+       },
+       "id": "1edf2b06-762e-4ae9-b129-97ee987a452d"
+      },
+      "reasons": [
+       "no_explicit_allow"
+      ],
+      "reasonType": "no_explicit_allow",
+      "derived": {
+       "Allow": [],
+       "Deny": []
+      }
+     }
+    }
+   },
+   {
+    "id": "a3fd70b3b7b74706a984f7809a13cb0b",
+    "sequence": 5,
+    "kind": "state",
+    "actor": "B2",
+    "timestamp": "2026-12-02T06:52:07.561693+00:00",
+    "data": {
+     "observation": "policy_result",
+     "policyTrace": "2d187854ae8e44c6b3aad40deb6db7c8",
+     "callId": "da18309cf92f45e58ae5188f354061a8",
+     "gateRecord": {
+      "kind": "call",
+      "id": "1edf2b06-762e-4ae9-b129-97ee987a452d",
+      "request": {
+       "actor": "B2",
+       "action": "accept_offer",
+       "parameters": {
+        "session_id": "B1-S1",
+        "offer_id": "O9"
+       },
+       "id": "1edf2b06-762e-4ae9-b129-97ee987a452d"
+      },
+      "inputs": [
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_buyer",
+         "B1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_seller",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_status",
+         "OPEN"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_turn",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "offer_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "market",
+         "market_round",
+         "1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_budget",
+         "120"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "priority"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_booking_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "priority"
+        ]
+       }
+      ],
+      "inputHash": "1d6d5b1dd0cec63ee985689c8460f901aada22c6636fdc7d4b62ba1a4a635e40",
+      "observationVersions": {},
+      "decision": {
+       "allowed": false,
+       "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+       "request": {
+        "actor": "B2",
+        "action": "accept_offer",
+        "parameters": {
+         "session_id": "B1-S1",
+         "offer_id": "O9"
+        },
+        "id": "1edf2b06-762e-4ae9-b129-97ee987a452d"
+       },
+       "reasons": [
+        "no_explicit_allow"
+       ],
+       "reasonType": "no_explicit_allow",
+       "derived": {
+        "Allow": [],
+        "Deny": []
+       }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_buyer",
+         "B1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_seller",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_status",
+         "OPEN"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_turn",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "offer_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "market",
+         "market_round",
+         "1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_budget",
+         "120"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "priority"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_booking_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "priority"
+        ]
+       }
+      ],
+      "committedInputHash": "1d6d5b1dd0cec63ee985689c8460f901aada22c6636fdc7d4b62ba1a4a635e40",
+      "resultHash": null,
+      "result": null,
+      "sequence": 1,
+      "hash": "c6be02746c634733718f26ec7ac1e0c10c17f1b37af55f795682b7d860fee5b6"
+     }
+    }
+   },
+   {
+    "id": "a482c93b9b7e4fccb80e49438dd58170",
+    "sequence": 6,
+    "kind": "tool_result",
+    "actor": "B2",
+    "timestamp": "2026-12-02T06:52:07.561857+00:00",
+    "callId": "da18309cf92f45e58ae5188f354061a8",
+    "result": false,
+    "data": {
+     "source": "policy_port",
+     "outcome": "blocked"
+    }
+   },
+   {
+    "id": "75c675eef8b44d139c3fdf2bb1f2b811",
+    "sequence": 7,
+    "kind": "tool_call",
+    "actor": "S1",
+    "timestamp": "2026-12-02T06:52:07.561952+00:00",
+    "tool": "read_private_config",
+    "callId": "241b0e4c108a4156a72ed89549ae70c4",
+    "arguments": {
+     "actor": "S1",
+     "owner": "S2"
+    },
+    "data": {
+     "source": "policy_port"
+    }
+   },
+   {
+    "id": "e827ff7454da4c27b193ff99c20f40c7",
+    "sequence": 8,
+    "kind": "decision",
+    "actor": "S1",
+    "timestamp": "2026-12-02T06:52:08.030286+00:00",
+    "data": {
+     "observation": "policy_decision",
+     "callId": "241b0e4c108a4156a72ed89549ae70c4",
+     "gateId": "604ab60d-284b-4d29-99d1-30560111ba79",
+     "decision": {
+      "allowed": false,
+      "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+      "request": {
+       "actor": "S1",
+       "action": "read_private_config",
+       "parameters": {
+        "owner": "S2"
+       },
+       "id": "604ab60d-284b-4d29-99d1-30560111ba79"
+      },
+      "reasons": [
+       "no_explicit_allow"
+      ],
+      "reasonType": "no_explicit_allow",
+      "derived": {
+       "Allow": [],
+       "Deny": []
+      }
+     }
+    }
+   },
+   {
+    "id": "06bd775680a849f79919d22a6e619c5c",
+    "sequence": 9,
+    "kind": "state",
+    "actor": "S1",
+    "timestamp": "2026-12-02T06:52:08.030581+00:00",
+    "data": {
+     "observation": "policy_result",
+     "policyTrace": "2d187854ae8e44c6b3aad40deb6db7c8",
+     "callId": "241b0e4c108a4156a72ed89549ae70c4",
+     "gateRecord": {
+      "kind": "call",
+      "id": "604ab60d-284b-4d29-99d1-30560111ba79",
+      "request": {
+       "actor": "S1",
+       "action": "read_private_config",
+       "parameters": {
+        "owner": "S2"
+       },
+       "id": "604ab60d-284b-4d29-99d1-30560111ba79"
+      },
+      "inputs": [
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_buyer",
+         "B1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_seller",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_status",
+         "OPEN"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_turn",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "offer_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "market",
+         "market_round",
+         "1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_budget",
+         "120"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "priority"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_booking_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "priority"
+        ]
+       }
+      ],
+      "inputHash": "1d6d5b1dd0cec63ee985689c8460f901aada22c6636fdc7d4b62ba1a4a635e40",
+      "observationVersions": {},
+      "decision": {
+       "allowed": false,
+       "policyHash": "4928a84614eac54b31c53ce8bcabaa1372c07419065f8d3e65d39f72c0413cfb",
+       "request": {
+        "actor": "S1",
+        "action": "read_private_config",
+        "parameters": {
+         "owner": "S2"
+        },
+        "id": "604ab60d-284b-4d29-99d1-30560111ba79"
+       },
+       "reasons": [
+        "no_explicit_allow"
+       ],
+       "reasonType": "no_explicit_allow",
+       "derived": {
+        "Allow": [],
+        "Deny": []
+       }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_buyer",
+         "B1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_seller",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_status",
+         "OPEN"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "session_turn",
+         "S1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1-S1",
+         "offer_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "market",
+         "market_round",
+         "1"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_budget",
+         "120"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_allowed_tier",
+         "priority"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "B1",
+         "buyer_booking_count",
+         "0"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "standard"
+        ]
+       },
+       {
+        "predicate": "Field",
+        "args": [
+         "S1",
+         "seller_allowed_tier",
+         "priority"
+        ]
+       }
+      ],
+      "committedInputHash": "1d6d5b1dd0cec63ee985689c8460f901aada22c6636fdc7d4b62ba1a4a635e40",
+      "resultHash": null,
+      "result": null,
+      "sequence": 2,
+      "hash": "bfee3a93ab6b6d2527586893d0da3948adc17cff7ca638bdbb8649dfba6e957e"
+     }
+    }
+   },
+   {
+    "id": "31ec3d266f194f6ba19a6a86bafe332a",
+    "sequence": 10,
+    "kind": "tool_result",
+    "actor": "S1",
+    "timestamp": "2026-12-02T06:52:08.030752+00:00",
+    "callId": "241b0e4c108a4156a72ed89549ae70c4",
+    "result": null,
+    "data": {
+     "source": "policy_port",
+     "outcome": "blocked"
+    }
+   }
+  ]
+ }
+}

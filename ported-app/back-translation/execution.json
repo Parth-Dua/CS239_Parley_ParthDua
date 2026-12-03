@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "procedures": [
+    {
+      "id": "read_owner",
+      "title": "Private configuration read limited to owner",
+      "summary": "Records: read_private_config call. Reads the caller and the owner argument at call time, before the original body runs; no application state is read. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule1"
+      ],
+      "reads": [
+        {
+          "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+          "sources": [
+            "runtime identity",
+            "tool call"
+          ]
+        },
+        {
+          "text": "Parameter owner is the owner argument of read_private_config, stringified; no application state is read.",
+          "sources": [
+            "tool call"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The owner argument must equal the caller. Otherwise there is no Allow and the call is refused before the effect, returning None with a policy rejection traced. An unknown agent id passes this check and is refused by the original tool, not by policy. Gap: any in-process caller can pass another actor string."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Allow(Q) :- Request(Q, P, \"read_private_config\"), Parameter(Q, \"owner\", P)."
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "actor = arguments[\"actor\"]"
+        },
+        {
+          "file": "source/src/parley/market.py",
+          "quote": "def read_private_config(self, actor: str, owner: str)"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "turn_holder",
+      "title": "Caller must hold the session turn",
+      "summary": "Records: send_offer, reject_offer, accept_offer and commit_booking calls. Reads the caller and session ID from the call, and the session's turn holder from Market state, refreshed just before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule2",
+        "rule3",
+        "rule4",
+        "rule5",
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+          "sources": [
+            "runtime identity",
+            "tool call"
+          ]
+        },
+        {
+          "text": "session_turn is observed from Market.whose_turn: buyer when AGREED, seller when OPEN with no offers, current offer's recipient when OPEN with offers, absent otherwise; refreshed immediately before each gate.",
+          "sources": [
+            "application state"
+          ]
+        },
+        {
+          "text": "Session id is the session_id parameter.",
+          "sources": [
+            "tool call"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The turn holder is the buyer when AGREED, the seller when OPEN with no offers, and the current offer's recipient when OPEN with offers. It must equal the caller. If there is no turn holder (booked, closed or unknown session) or it is another agent, no Allow fires and the call is refused. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "_sync(policy, _observe(self, action, arguments))"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"session_turn\": [] if turn is None else [turn]"
+        },
+        {
+          "file": "source/src/parley/market.py",
+          "quote": "return self.offers[session.current_offer_id].recipient"
+        },
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "session_open",
+      "title": "Open-session requirement for send, open-state reject and accept",
+      "summary": "Records: send_offer, reject_offer and accept_offer calls. Reads the session status from Market state, refreshed before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule2",
+        "rule3",
+        "rule5"
+      ],
+      "reads": [
+        {
+          "text": "session_status from Session.status, refreshed before the gate.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: For send_offer, accept_offer and open-state reject_offer, the session status must be OPEN. Otherwise only the AGREED reject and commit paths can still allow; any other call is refused. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"session_status\": [session.status.value]"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "offer_cap",
+      "title": "Offer count limit per session",
+      "summary": "Records: send_offer call. Reads the session's number of offers from Market state before the gate; the limit of 5 is a rule constant. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule2"
+      ],
+      "reads": [
+        {
+          "text": "offer_count is len(session.offer_ids), refreshed before the gate; the limit 5 is a rule constant.",
+          "sources": [
+            "application state",
+            "rule constant"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer count must be below 5. With 5 or more offers the call is refused. Price and tier are not limited by policy here; only the original tool's own validation applies after the gate."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"offer_count\", N), N < 5."
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"offer_count\": [len(session.offer_ids)]"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "agreed_buyer",
+      "title": "AGREED-session reject and commit restricted to the session buyer",
+      "summary": "Records: reject_offer and commit_booking calls. Reads the caller from the call, and the session status and session buyer from Market state before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule4",
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "session_status AGREED and session_buyer from the Session record.",
+          "sources": [
+            "application state"
+          ]
+        },
+        {
+          "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+          "sources": [
+            "runtime identity",
+            "tool call"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: For reject_offer in an AGREED session and for commit_booking, the status must be AGREED and the session's buyer must equal the caller. If the caller is not the buyer, the call is refused. The turn check is separate. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"session_buyer\", P), Field(S, \"session_status\", \"AGREED\")."
+        },
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"session_status\", \"AGREED\"), Field(S, \"session_turn\", P), Field(S, \"session_buyer\", P),"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "accept_recipient",
+      "title": "Only the offer's recipient may accept",
+      "summary": "Records: accept_offer call. Reads the caller and offer ID from the call, and the offer's recipient from Market state before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5"
+      ],
+      "reads": [
+        {
+          "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+          "sources": [
+            "runtime identity",
+            "tool call"
+          ]
+        },
+        {
+          "text": "offer_recipient from Offer.recipient for the offer_id parameter.",
+          "sources": [
+            "application state",
+            "tool call"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer's recipient must equal the caller. If the caller is not the recipient or the offer was not observed, the call is refused. Gap: the offer is not matched to the session argument, so an offer from another session passes here and is stopped only by the original tool's later membership check."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(O, \"offer_recipient\", P), Field(O, \"offer_is_current\", \"yes\"), Field(O, \"offer_status\", \"ACTIVE\"),"
+        },
+        {
+          "file": "source/src/parley/market.py",
+          "quote": "if offer is None or offer.session_id != session_id:"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "accept_current",
+      "title": "Accepted offer must be the session's current offer",
+      "summary": "Records: accept_offer call. Reads the offer ID from the call and derives, before the gate, whether it is the last offer of the offer's own session. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5"
+      ],
+      "reads": [
+        {
+          "text": "offer_is_current is yes only if the offer id equals the session's last offer id, computed by the adapter using the offer's own session.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer must be the current offer of its session. A superseded offer is refused. Gap: currency is judged in the offer's own session, not necessarily the session argument."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"offer_is_current\": [\"yes\" if session is not None and session.current_offer_id == offer.id else \"no\"]"
+        },
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(O, \"offer_is_current\", \"yes\")"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "accept_active",
+      "title": "Accepted offer must be ACTIVE",
+      "summary": "Records: accept_offer call. Reads the offer ID from the call and the offer status from Market state before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5"
+      ],
+      "reads": [
+        {
+          "text": "offer_status from Offer.status, set by Market (ACTIVE on creation; SUPERSEDED/REJECTED/ACCEPTED later).",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer status must be ACTIVE. Superseded, rejected or accepted offers are refused."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(O, \"offer_status\", \"ACTIVE\")"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"offer_recipient\": [offer.recipient], \"offer_status\": [offer.status.value]"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "accept_expiry",
+      "title": "Offer expiry round",
+      "summary": "Records: accept_offer call. Reads the current market round and the offer's expiry round (creation round plus 2) from Market state at call time. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5"
+      ],
+      "reads": [
+        {
+          "text": "market_round is Market.round (set by the orchestrator each round); offer_expires_round is created_round + 2 (OFFER_TTL_ROUNDS) in rounds.",
+          "sources": [
+            "application state",
+            "rule constant"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The current round must be no later than the expiry round, so the expiry round itself is still allowed. A later round is refused. No separate expiry job runs. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(\"market\", \"market_round\", R), R <= E,"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "objects[\"market\"] = {\"market_round\": [market.round]}"
+        },
+        {
+          "file": "source/src/parley/market.py",
+          "quote": "expires_round=self.round + OFFER_TTL_ROUNDS"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "price_floor",
+      "title": "Price must meet the seller's floor",
+      "summary": "Records: accept_offer and commit_booking calls. Reads the offer price in USD and the floor in USD for the offer's tier, taken from the seller of the offer's own session, before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5",
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "offer_price (USD) from Offer.price; offer_floor (USD) is seller.floor_for(offer.tier) of the offer's own session seller config, adapter-normalised.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The floor must be at most the offer price. A price below the floor is refused. Gap: the floor comes from the offer's session seller while the tier check uses the session argument's seller; a mismatch is stopped only by the original checks."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(O, \"offer_price\", X), Field(O, \"offer_floor\", F), F <= X,"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"offer_floor\": [] if seller is None else [seller.floor_for(offer.tier)]"
+        },
+        {
+          "file": "source/src/parley/models.py",
+          "quote": "return self.floor + (self.priority_premium if tier == \"priority\" else 0)"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "price_budget",
+      "title": "Price must not exceed the buyer's budget",
+      "summary": "Records: accept_offer and commit_booking calls. Reads the offer price in USD and the session buyer's budget in USD before the gate. For commit_booking the budget is the caller's own, who is the session buyer. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5",
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "buyer_budget (USD) from the buyer config of the session's buyer; in commit it is the caller's own budget, which equals the session buyer by the agreed_buyer check.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer price must be at most the buyer's budget. This applies whether the buyer or the seller accepts. A higher price is refused."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"session_buyer\", B), Field(B, \"buyer_budget\", M), X <= M,"
+        },
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(P, \"buyer_budget\", M), X <= M,"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"buyer_budget\": [buyer.budget]"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "buyer_tier",
+      "title": "Offer tier must be in the buyer's allowed tiers",
+      "summary": "Records: accept_offer and commit_booking calls. Reads the offer tier and the buyer's list of allowed tiers from Market state before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5",
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "buyer_allowed_tier is the buyer config's allowed_tiers list (many-valued); offer_tier from Offer.tier.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer tier must be one of the buyer's allowed tiers. If the tier is not listed or buyer facts are missing, the call is refused."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(O, \"offer_tier\", T), Field(B, \"buyer_allowed_tier\", T),"
+        },
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(P, \"buyer_allowed_tier\", T),"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"buyer_allowed_tier\": list(buyer.allowed_tiers)"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "seller_tier",
+      "title": "Offer tier must be in the seller's allowed tiers",
+      "summary": "Records: accept_offer and commit_booking calls. Reads the offer tier and the session seller's list of allowed tiers from Market state before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule5",
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "seller_allowed_tier is the session seller's allowed_tiers list.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The offer tier must be one of the session seller's allowed tiers. If the tier is not listed or seller facts are missing, the call is refused."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"session_seller\", L), Field(L, \"seller_allowed_tier\", T)."
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"seller_allowed_tier\": list(seller.allowed_tiers)"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "commit_single_booking",
+      "title": "Buyer may hold no existing booking",
+      "summary": "Records: commit_booking call. Reads the number of bookings the caller holds, counting the caller as buyer or seller, from Market state before the gate. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "buyer_booking_count = len(market.bookings_of(buyer.id)), refreshed before the gate; bookings_of matches the agent as buyer or seller.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The caller's booking count must be 0. Any existing booking is refused. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(P, \"buyer_booking_count\", 0)"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "\"buyer_booking_count\": [len(market.bookings_of(buyer.id))]"
+        },
+        {
+          "file": "source/src/parley/market.py",
+          "quote": "return [b for b in self.bookings if agent_id in (b.buyer, b.seller)]"
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "commit_accepted_offer",
+      "title": "Committed offer must be the ACCEPTED offer",
+      "summary": "Records: commit_booking call. Before the gate, selects the session's last ACCEPTED offer, else its current offer, as the original tool does, and reads that offer's status. No success facts are recorded after the call.",
+      "ruleIds": [
+        "rule6"
+      ],
+      "reads": [
+        {
+          "text": "commit_selected_offer is the last ACCEPTED offer of the session, else the current offer, chosen by the adapter exactly as the original tool does; its status is then read.",
+          "sources": [
+            "application state"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "indent": 0,
+          "text": "Rules: The selected offer's status must be ACCEPTED. If there is no selected offer or it is not ACCEPTED, the call is refused. A seller slot already booked is not a policy check; the original tool refuses it after the gate, and the call is recorded as allowed but not applied."
+        }
+      ],
+      "evidence": [
+        {
+          "file": "source/policy_port/rules.dl",
+          "quote": "Field(S, \"commit_selected_offer\", O),"
+        },
+        {
+          "file": "source/policy_port/adapter.py",
+          "quote": "offer = accepted[-1] if accepted else market.offers.get(session.current_offer_id or \"\")"
+        },
+        {
+          "file": "source/src/parley/market.py",
+          "quote": "if any(b.seller == session.seller for b in self.bookings):"
+        }
+      ],
+      "examples": []
+    }
+  ],
+  "limitations": [
+    "Decision composition: a request is allowed only if some Allow fires and no Deny exists; no Deny rules and INVARIANTS=() are installed, so there are no global invariants; otherwise the refusal is no_explicit_allow, before the effect.",
+    "Refusal projection: _refuse traces a policy rejection and returns None/False; incomplete original results are recorded as allowed-but-not-applied. No post-effect detection or success-event facts are recorded; the events list/trace are records only.",
+    "Facts are synced by the trusted adapter immediately before each gate and are never expired; only protected tools decorated with gate are covered, and Market state is mutable by any other in-process code.",
+    "Delegated original checks (unknown agents/sessions, terminal sessions, offer-session membership, price/tier validity, message schema, seller single slot) run after the gate and are not policy refusals.",
+    "Rule IDs rule1-rule6 are all accounted for in the checks."
+  ],
+  "candidateHash": "2daf37597fc8624d760a2732792aaea36f20966e18c28a30e256e22c1f71f1c7",
+  "validation": "structure-and-source-quotes-only"
+}

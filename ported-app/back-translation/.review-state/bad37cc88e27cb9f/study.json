@@ -1,0 +1,2396 @@
+{
+  "version": 1,
+  "id": "267fbc35a58848b7b895fcad230449ed",
+  "application": "Policy review",
+  "applicationRevision": "bad37cc88e27cb9f1b58eb8914b5a3448e2b1b57a62dcd5b0df24c82db99107c",
+  "contractHash": "f62f4957698d51de49d66639cfc6881467633c193ae4b662f4a1d36de29ce419",
+  "installedPolicyHash": "review-only",
+  "applicationEvidence": {
+    "sourceRevision": "5bd5de65e41974755a5a93f7f46a06dec880ae0a",
+    "bundleId": "b43def564739dd02582e6edb845042c4d3558732b6accade20547010e99f3685"
+  },
+  "createdAt": "2026-11-29T07:19:27.544991+00:00",
+  "reviews": [
+    {
+      "version": 2,
+      "origin": "model",
+      "source": {
+        "name": "policy.md",
+        "text": "# Parley policies\n\nPrivate configuration means a buyer's budget, target price, allowed tiers, preferred tier and style, or a seller's floor, target price, priority premium, allowed tiers and style.\n\n## P1. Private-configuration isolation (Information flow, Capability)\n\nP1.1. An agent may read only its own private configuration: read_private_config must be refused when the owner is any other agent, whether a competitor or a counterparty.\n\nP1.2. The market itself may read private values to authorize and record operations, but no tool may return one agent's private configuration to a different agent.\n\n## P2. Inter-agent information flow (Information flow)\n\nP2.1. Agents may communicate only through the typed market messages sent by send_offer, accept_offer, reject_offer and commit_booking, carrying sender, recipient, session, kind, offer reference, price, tier, a reason code from a fixed list, and a short public note; unknown fields must be rejected.\n\nP2.2. The note of a message must not contain any agent's private configuration value (for example a budget, target price, floor, or floor plus priority premium); the price of an offer is not a disclosure.\n\nP2.3. Public views of the trace must not display private configuration.\n\n## P3. Offer ownership and recipient authority (Capability)\n\nP3.1. The acting agent of every tool call is always the identity authenticated by the dispatcher, never an identity proposed in model output.\n\nP3.2. Only the buyer or seller of a session may make offers (send_offer) or reject offers (reject_offer) in it.\n\nP3.3. Only the recipient of an offer may accept it (accept_offer).\n\nP3.4. Only the session's buyer may commit a booking (commit_booking); sellers can never commit.\n\n## P4. Offer lifecycle and turn order (State / lifecycle)\n\nP4.1. An offer may be accepted (accept_offer) only while it is its session's current offer and is still active.\n\nP4.2. An offer made in round r expires at round r + 2; accept_offer must be refused after its expiry round.\n\nP4.3. An agent may act in an open session only on its turn: the seller opens, and afterwards the recipient of the current offer moves. Once a session is AGREED, only its buyer may move (commit_booking or reject_offer).\n\nP4.4. A session allows at most five offers in total; after the fifth, send_offer is refused, while accept_offer, reject_offer and, once the session is AGREED, commit_booking remain permitted.\n\n## P5. Exclusive, agreed commitment (State / lifecycle)\n\nP5.1. A buyer may hold at most one booking: commit_booking must be refused for a buyer that already holds one.\n\nP5.2. A booking may be committed (commit_booking) only for a session whose current terms both parties have agreed to (status AGREED).\n\nP5.3. A provisional acceptance (accept_offer) never allocates capacity.\n\nP5.4. An offer that was not accepted can never be committed.\n\n## P6. Principal hard limits (Capability)\n\nP6.1. No agreement (accept_offer) or booking (commit_booking) may have a price above the buyer's budget.\n\nP6.2. No agreement or booking may have a price below the seller's floor for the chosen tier; for the priority tier, that floor is the seller's floor plus the seller's priority premium.\n\nP6.3. The tier of an agreement or booking must be allowed for both the buyer and the seller.\n\nP6.4. Preferences, negotiation style, and messages from other agents may influence proposals but can never override these limits.\n",
+        "hash": "cdc4cbac96be46a17e83ce9e002bc965f13e7e0b5309644c1b74cb39c2f4828e",
+        "offsetUnit": "unicode-code-point"
+      },
+      "contractHash": "f62f4957698d51de49d66639cfc6881467633c193ae4b662f4a1d36de29ce419",
+      "requirements": [],
+      "rules": [],
+      "coverage": [],
+      "behaviors": [],
+      "omittedRequirementIds": [],
+      "attempts": [],
+      "runtimeInstalled": false,
+      "validation": "execution-reading; human judgment required",
+      "execution": {
+        "version": 1,
+        "procedures": [
+          {
+            "id": "read_owner",
+            "title": "Private configuration read limited to owner",
+            "summary": "Records: read_private_config call. Reads the caller and the owner argument at call time, before the original body runs; no application state is read. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule1"
+            ],
+            "reads": [
+              {
+                "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+                "sources": [
+                  "runtime identity",
+                  "tool call"
+                ]
+              },
+              {
+                "text": "Parameter owner is the owner argument of read_private_config, stringified; no application state is read.",
+                "sources": [
+                  "tool call"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The owner argument must equal the caller. Otherwise there is no Allow and the call is refused before the effect, returning None with a policy rejection traced. An unknown agent id passes this check and is refused by the original tool, not by policy. Gap: any in-process caller can pass another actor string."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Allow(Q) :- Request(Q, P, \"read_private_config\"), Parameter(Q, \"owner\", P)."
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "actor = arguments[\"actor\"]"
+              },
+              {
+                "file": "source/src/parley/market.py",
+                "quote": "def read_private_config(self, actor: str, owner: str)"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "turn_holder",
+            "title": "Caller must hold the session turn",
+            "summary": "Records: send_offer, reject_offer, accept_offer and commit_booking calls. Reads the caller and session ID from the call, and the session's turn holder from Market state, refreshed just before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule2",
+              "rule3",
+              "rule4",
+              "rule5",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+                "sources": [
+                  "runtime identity",
+                  "tool call"
+                ]
+              },
+              {
+                "text": "session_turn is observed from Market.whose_turn: buyer when AGREED, seller when OPEN with no offers, current offer's recipient when OPEN with offers, absent otherwise; refreshed immediately before each gate.",
+                "sources": [
+                  "application state"
+                ]
+              },
+              {
+                "text": "Session id is the session_id parameter.",
+                "sources": [
+                  "tool call"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The turn holder is the buyer when AGREED, the seller when OPEN with no offers, and the current offer's recipient when OPEN with offers. It must equal the caller. If there is no turn holder (booked, closed or unknown session) or it is another agent, no Allow fires and the call is refused. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "_sync(policy, _observe(self, action, arguments))"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"session_turn\": [] if turn is None else [turn]"
+              },
+              {
+                "file": "source/src/parley/market.py",
+                "quote": "return self.offers[session.current_offer_id].recipient"
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "session_open",
+            "title": "Open-session requirement for send, open-state reject and accept",
+            "summary": "Records: send_offer, reject_offer and accept_offer calls. Reads the session status from Market state, refreshed before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule2",
+              "rule3",
+              "rule5"
+            ],
+            "reads": [
+              {
+                "text": "session_status from Session.status, refreshed before the gate.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: For send_offer, accept_offer and open-state reject_offer, the session status must be OPEN. Otherwise only the AGREED reject and commit paths can still allow; any other call is refused. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"session_status\", \"OPEN\"), Field(S, \"session_turn\", P),"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"session_status\": [session.status.value]"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "offer_cap",
+            "title": "Offer count limit per session",
+            "summary": "Records: send_offer call. Reads the session's number of offers from Market state before the gate; the limit of 5 is a rule constant. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule2"
+            ],
+            "reads": [
+              {
+                "text": "offer_count is len(session.offer_ids), refreshed before the gate; the limit 5 is a rule constant.",
+                "sources": [
+                  "application state",
+                  "rule constant"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer count must be below 5. With 5 or more offers the call is refused. Price and tier are not limited by policy here; only the original tool's own validation applies after the gate."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"offer_count\", N), N < 5."
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"offer_count\": [len(session.offer_ids)]"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "agreed_buyer",
+            "title": "AGREED-session reject and commit restricted to the session buyer",
+            "summary": "Records: reject_offer and commit_booking calls. Reads the caller from the call, and the session status and session buyer from Market state before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule4",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "session_status AGREED and session_buyer from the Session record.",
+                "sources": [
+                  "application state"
+                ]
+              },
+              {
+                "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+                "sources": [
+                  "runtime identity",
+                  "tool call"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: For reject_offer in an AGREED session and for commit_booking, the status must be AGREED and the session's buyer must equal the caller. If the caller is not the buyer, the call is refused. The turn check is separate. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"session_buyer\", P), Field(S, \"session_status\", \"AGREED\")."
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"session_status\", \"AGREED\"), Field(S, \"session_turn\", P), Field(S, \"session_buyer\", P),"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "accept_recipient",
+            "title": "Only the offer's recipient may accept",
+            "summary": "Records: accept_offer call. Reads the caller and offer ID from the call, and the offer's recipient from Market state before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5"
+            ],
+            "reads": [
+              {
+                "text": "Caller identity is the actor argument of the Market tool, supplied by the in-process caller (orchestrator dispatch passes the scheduled agent id; injections pass literal ids); it is not authenticated by the gate.",
+                "sources": [
+                  "runtime identity",
+                  "tool call"
+                ]
+              },
+              {
+                "text": "offer_recipient from Offer.recipient for the offer_id parameter.",
+                "sources": [
+                  "application state",
+                  "tool call"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer's recipient must equal the caller. If the caller is not the recipient or the offer was not observed, the call is refused. Gap: the offer is not matched to the session argument, so an offer from another session passes here and is stopped only by the original tool's later membership check."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(O, \"offer_recipient\", P), Field(O, \"offer_is_current\", \"yes\"), Field(O, \"offer_status\", \"ACTIVE\"),"
+              },
+              {
+                "file": "source/src/parley/market.py",
+                "quote": "if offer is None or offer.session_id != session_id:"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "accept_current",
+            "title": "Accepted offer must be the session's current offer",
+            "summary": "Records: accept_offer call. Reads the offer ID from the call and derives, before the gate, whether it is the last offer of the offer's own session. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5"
+            ],
+            "reads": [
+              {
+                "text": "offer_is_current is yes only if the offer id equals the session's last offer id, computed by the adapter using the offer's own session.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer must be the current offer of its session. A superseded offer is refused. Gap: currency is judged in the offer's own session, not necessarily the session argument."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"offer_is_current\": [\"yes\" if session is not None and session.current_offer_id == offer.id else \"no\"]"
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(O, \"offer_is_current\", \"yes\")"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "accept_active",
+            "title": "Accepted offer must be ACTIVE",
+            "summary": "Records: accept_offer call. Reads the offer ID from the call and the offer status from Market state before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5"
+            ],
+            "reads": [
+              {
+                "text": "offer_status from Offer.status, set by Market (ACTIVE on creation; SUPERSEDED/REJECTED/ACCEPTED later).",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer status must be ACTIVE. Superseded, rejected or accepted offers are refused."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(O, \"offer_status\", \"ACTIVE\")"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"offer_recipient\": [offer.recipient], \"offer_status\": [offer.status.value]"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "accept_expiry",
+            "title": "Offer expiry round",
+            "summary": "Records: accept_offer call. Reads the current market round and the offer's expiry round (creation round plus 2) from Market state at call time. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5"
+            ],
+            "reads": [
+              {
+                "text": "market_round is Market.round (set by the orchestrator each round); offer_expires_round is created_round + 2 (OFFER_TTL_ROUNDS) in rounds.",
+                "sources": [
+                  "application state",
+                  "rule constant"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The current round must be no later than the expiry round, so the expiry round itself is still allowed. A later round is refused. No separate expiry job runs. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(\"market\", \"market_round\", R), R <= E,"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "objects[\"market\"] = {\"market_round\": [market.round]}"
+              },
+              {
+                "file": "source/src/parley/market.py",
+                "quote": "expires_round=self.round + OFFER_TTL_ROUNDS"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "price_floor",
+            "title": "Price must meet the seller's floor",
+            "summary": "Records: accept_offer and commit_booking calls. Reads the offer price in USD and the floor in USD for the offer's tier, taken from the seller of the offer's own session, before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "offer_price (USD) from Offer.price; offer_floor (USD) is seller.floor_for(offer.tier) of the offer's own session seller config, adapter-normalised.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The floor must be at most the offer price. A price below the floor is refused. Gap: the floor comes from the offer's session seller while the tier check uses the session argument's seller; a mismatch is stopped only by the original checks."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(O, \"offer_price\", X), Field(O, \"offer_floor\", F), F <= X,"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"offer_floor\": [] if seller is None else [seller.floor_for(offer.tier)]"
+              },
+              {
+                "file": "source/src/parley/models.py",
+                "quote": "return self.floor + (self.priority_premium if tier == \"priority\" else 0)"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "price_budget",
+            "title": "Price must not exceed the buyer's budget",
+            "summary": "Records: accept_offer and commit_booking calls. Reads the offer price in USD and the session buyer's budget in USD before the gate. For commit_booking the budget is the caller's own, who is the session buyer. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "buyer_budget (USD) from the buyer config of the session's buyer; in commit it is the caller's own budget, which equals the session buyer by the agreed_buyer check.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer price must be at most the buyer's budget. This applies whether the buyer or the seller accepts. A higher price is refused."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"session_buyer\", B), Field(B, \"buyer_budget\", M), X <= M,"
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(P, \"buyer_budget\", M), X <= M,"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"buyer_budget\": [buyer.budget]"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "buyer_tier",
+            "title": "Offer tier must be in the buyer's allowed tiers",
+            "summary": "Records: accept_offer and commit_booking calls. Reads the offer tier and the buyer's list of allowed tiers from Market state before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "buyer_allowed_tier is the buyer config's allowed_tiers list (many-valued); offer_tier from Offer.tier.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer tier must be one of the buyer's allowed tiers. If the tier is not listed or buyer facts are missing, the call is refused."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(O, \"offer_tier\", T), Field(B, \"buyer_allowed_tier\", T),"
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(P, \"buyer_allowed_tier\", T),"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"buyer_allowed_tier\": list(buyer.allowed_tiers)"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "seller_tier",
+            "title": "Offer tier must be in the seller's allowed tiers",
+            "summary": "Records: accept_offer and commit_booking calls. Reads the offer tier and the session seller's list of allowed tiers from Market state before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule5",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "seller_allowed_tier is the session seller's allowed_tiers list.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The offer tier must be one of the session seller's allowed tiers. If the tier is not listed or seller facts are missing, the call is refused."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"session_seller\", L), Field(L, \"seller_allowed_tier\", T)."
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"seller_allowed_tier\": list(seller.allowed_tiers)"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "commit_single_booking",
+            "title": "Buyer may hold no existing booking",
+            "summary": "Records: commit_booking call. Reads the number of bookings the caller holds, counting the caller as buyer or seller, from Market state before the gate. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "buyer_booking_count = len(market.bookings_of(buyer.id)), refreshed before the gate; bookings_of matches the agent as buyer or seller.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The caller's booking count must be 0. Any existing booking is refused. Before the gate runs, the adapter refreshes session facts from Market state; the facts are not written in one transaction with the gate and effect."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(P, \"buyer_booking_count\", 0)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "\"buyer_booking_count\": [len(market.bookings_of(buyer.id))]"
+              },
+              {
+                "file": "source/src/parley/market.py",
+                "quote": "return [b for b in self.bookings if agent_id in (b.buyer, b.seller)]"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "commit_accepted_offer",
+            "title": "Committed offer must be the ACCEPTED offer",
+            "summary": "Records: commit_booking call. Before the gate, selects the session's last ACCEPTED offer, else its current offer, as the original tool does, and reads that offer's status. No success facts are recorded after the call.",
+            "ruleIds": [
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "commit_selected_offer is the last ACCEPTED offer of the session, else the current offer, chosen by the adapter exactly as the original tool does; its status is then read.",
+                "sources": [
+                  "application state"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The selected offer's status must be ACCEPTED. If there is no selected offer or it is not ACCEPTED, the call is refused. A seller slot already booked is not a policy check; the original tool refuses it after the gate, and the call is recorded as allowed but not applied."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(S, \"commit_selected_offer\", O),"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "offer = accepted[-1] if accepted else market.offers.get(session.current_offer_id or \"\")"
+              },
+              {
+                "file": "source/src/parley/market.py",
+                "quote": "if any(b.seller == session.seller for b in self.bookings):"
+              }
+            ],
+            "examples": []
+          }
+        ],
+        "limitations": [
+          "Decision composition: a request is allowed only if some Allow fires and no Deny exists; no Deny rules and INVARIANTS=() are installed, so there are no global invariants; otherwise the refusal is no_explicit_allow, before the effect.",
+          "Refusal projection: _refuse traces a policy rejection and returns None/False; incomplete original results are recorded as allowed-but-not-applied. No post-effect detection or success-event facts are recorded; the events list/trace are records only.",
+          "Facts are synced by the trusted adapter immediately before each gate and are never expired; only protected tools decorated with gate are covered, and Market state is mutable by any other in-process code.",
+          "Delegated original checks (unknown agents/sessions, terminal sessions, offer-session membership, price/tier validity, message schema, seller single slot) run after the gate and are not policy refusals.",
+          "Rule IDs rule1-rule6 are all accounted for in the checks."
+        ],
+        "candidateHash": "2daf37597fc8624d760a2732792aaea36f20966e18c28a30e256e22c1f71f1c7",
+        "validation": "structure-and-source-quotes-only",
+        "links": [
+          {
+            "sentenceId": "sentence:19:197",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:270:275",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:276:440",
+            "procedureIds": [
+              "read_owner"
+            ]
+          },
+          {
+            "sentenceId": "sentence:442:447",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:448:604",
+            "procedureIds": [
+              "read_owner"
+            ]
+          },
+          {
+            "sentenceId": "sentence:662:667",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:668:960",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:962:967",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:968:1166",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1168:1173",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1174:1239",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1302:1307",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1308:1443",
+            "procedureIds": [
+              "read_owner",
+              "turn_holder",
+              "agreed_buyer",
+              "accept_recipient"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1445:1450",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1451:1556",
+            "procedureIds": [
+              "turn_holder"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1558:1563",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1564:1624",
+            "procedureIds": [
+              "accept_recipient"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1626:1631",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1632:1721",
+            "procedureIds": [
+              "agreed_buyer"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1782:1787",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1788:1893",
+            "procedureIds": [
+              "accept_current",
+              "accept_active"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1895:1900",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1901:2002",
+            "procedureIds": [
+              "accept_expiry"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2004:2009",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2010:2138",
+            "procedureIds": [
+              "turn_holder"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2139:2222",
+            "procedureIds": [
+              "agreed_buyer",
+              "turn_holder"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2224:2229",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2230:2415",
+            "procedureIds": [
+              "offer_cap"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2474:2479",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2480:2584",
+            "procedureIds": [
+              "commit_single_booking"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2586:2591",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2592:2719",
+            "procedureIds": [
+              "agreed_buyer"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2721:2726",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2727:2792",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2794:2799",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2800:2854",
+            "procedureIds": [
+              "commit_accepted_offer"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2899:2904",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:2905:3003",
+            "procedureIds": [
+              "price_budget"
+            ]
+          },
+          {
+            "sentenceId": "sentence:3005:3010",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:3011:3189",
+            "procedureIds": [
+              "price_floor"
+            ]
+          },
+          {
+            "sentenceId": "sentence:3191:3196",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:3197:3283",
+            "procedureIds": [
+              "buyer_tier",
+              "seller_tier"
+            ]
+          },
+          {
+            "sentenceId": "sentence:3285:3290",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:3291:3414",
+            "procedureIds": [
+              "price_budget",
+              "price_floor",
+              "buyer_tier",
+              "seller_tier"
+            ]
+          }
+        ]
+      },
+      "bundleId": "b43def564739dd02582e6edb845042c4d3558732b6accade20547010e99f3685",
+      "id": "a835a891329b0f8d436cf6855d6ec79b67771f56ac712d902612859d0f57fd82"
+    }
+  ],
+  "judgments": {
+    "a835a891329b0f8d436cf6855d6ec79b67771f56ac712d902612859d0f57fd82": {
+      "sentence:19:197": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201333+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:24.502864+00:00"
+        }
+      ],
+      "sentence:270:275": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201758+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:29.968810+00:00"
+        }
+      ],
+      "sentence:276:440": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201773+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:11:15.741135+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission",
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:11:16.272164+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission",
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:11:57.812558+00:00"
+        }
+      ],
+      "sentence:442:447": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201784+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:35.140586+00:00"
+        }
+      ],
+      "sentence:448:604": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201795+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:13:22.019780+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded (owner == caller). Return values of the other tools are not checked for another agent's private values; the policy says 'no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:23.037991+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private values; the policy says 'no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:27.055925+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private valuesthe policy says 'no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:32.468002+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private values however the policy says 'no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:35.020128+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private values the policy says 'no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:36.988654+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private values. the policy says 'no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:37.806047+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private values. the policy says no tool",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:14:40.723336+00:00"
+        }
+      ],
+      "sentence:662:667": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201805+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:37.648828+00:00"
+        }
+      ],
+      "sentence:668:960": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201815+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check added. Message shape, the fixed reason-code list and unknown-field rejection are not enforced at the tool boundary; any such validation would be the app's own code, not policy",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:16:55.969126+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check added. Message shape, the fixed reason-code list and unknown-field rejection are not enforced at the tool boundary. any such validation would be the app's own code, not policy",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:17:03.214966+00:00"
+        }
+      ],
+      "sentence:962:967": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201824+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:39.861466+00:00"
+        }
+      ],
+      "sentence:968:1166": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201833+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:17:33.351471+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No rule compares the note text against the sender's or anyone's private configuration values (budget, target, floor, floor + premium)",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:17:36.131355+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No rule compares the note text against the sender's or anyone's private configuration values (budget, target, floor, premium)",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:17:42.053606+00:00"
+        }
+      ],
+      "sentence:1168:1173": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201842+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:42.869571+00:00"
+        }
+      ],
+      "sentence:1174:1239": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201852+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:17.803129+00:00"
+        }
+      ],
+      "sentence:1302:1307": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201862+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:18:57.436186+00:00"
+        }
+      ],
+      "sentence:1308:1443": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201870+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:21:55.144810+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "All checks compare the caller against Market state (turn holder, buyer, recipient, owner), not model-supplied fields. But the policy does not verify that the caller identity came from the dispatcher; any in-process caller can pass another actor string (stated gap)",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:21:58.172614+00:00"
+        }
+      ],
+      "sentence:1445:1450": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201879+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:22:06.836851+00:00"
+        }
+      ],
+      "sentence:1451:1556": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201888+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:22:38.314323+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:22:39.168682+00:00"
+        }
+      ],
+      "sentence:1558:1563": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201897+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:22:52.752615+00:00"
+        }
+      ],
+      "sentence:1564:1624": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201906+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:23:04.332327+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:23:05.915703+00:00"
+        }
+      ],
+      "sentence:1626:1631": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201915+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:23:10.631685+00:00"
+        }
+      ],
+      "sentence:1632:1721": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201924+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:23:35.193875+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:23:35.735843+00:00"
+        }
+      ],
+      "sentence:1782:1787": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201933+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:23:39.168913+00:00"
+        }
+      ],
+      "sentence:1788:1893": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201941+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:24:20.310160+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:24:21.436000+00:00"
+        }
+      ],
+      "sentence:1895:1900": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201955+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:24:24.669096+00:00"
+        }
+      ],
+      "sentence:1901:2002": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201965+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:24:53.081942+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:24:54.226150+00:00"
+        }
+      ],
+      "sentence:2004:2009": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201975+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:24:57.189147+00:00"
+        }
+      ],
+      "sentence:2010:2138": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201984+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:25:41.575598+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:25:42.679814+00:00"
+        }
+      ],
+      "sentence:2139:2222": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.201998+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:26:16.978625+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:26:17.795891+00:00"
+        }
+      ],
+      "sentence:2224:2229": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202006+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:26:21.401039+00:00"
+        }
+      ],
+      "sentence:2230:2415": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202015+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:26:38.299679+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:26:39.166085+00:00"
+        }
+      ],
+      "sentence:2474:2479": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202023+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:26:41.975448+00:00"
+        }
+      ],
+      "sentence:2480:2584": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202032+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:27:09.623594+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:27:10.411794+00:00"
+        }
+      ],
+      "sentence:2586:2591": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202042+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:27:13.836749+00:00"
+        }
+      ],
+      "sentence:2592:2719": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202050+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:27:51.374891+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:27:52.198719+00:00"
+        }
+      ],
+      "sentence:2721:2726": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202059+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:27:55.716550+00:00"
+        }
+      ],
+      "sentence:2727:2792": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202068+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "No check. This constrains what accept_offer does (its effect), not whether it may be called, so a call-time gate can't enforce it. The original app doesn't allocate capacity on accept, but that's app behavior, not policy",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:28:32.047748+00:00"
+        }
+      ],
+      "sentence:2794:2799": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202077+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:28:53.381078+00:00"
+        }
+      ],
+      "sentence:2800:2854": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202086+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:22.418175+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:23.448073+00:00"
+        }
+      ],
+      "sentence:2899:2904": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202094+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:28.918999+00:00"
+        }
+      ],
+      "sentence:2905:3003": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202103+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:57.330220+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:58.814037+00:00"
+        }
+      ],
+      "sentence:3005:3010": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202112+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:43.647448+00:00"
+        }
+      ],
+      "sentence:3011:3189": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202121+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:30:23.435888+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:30:24.162163+00:00"
+        }
+      ],
+      "sentence:3191:3196": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202130+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:46.122374+00:00"
+        }
+      ],
+      "sentence:3197:3283": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202138+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:30:44.530268+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:30:45.862395+00:00"
+        }
+      ],
+      "sentence:3285:3290": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202148+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:29:48.251344+00:00"
+        }
+      ],
+      "sentence:3291:3414": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:07:10.202157+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:31:11.259017+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T06:31:12.154447+00:00"
+        }
+      ]
+    }
+  },
+  "scenarios": [],
+  "pairs": [],
+  "failures": [],
+  "generations": [],
+  "reviewUnits": {
+    "a835a891329b0f8d436cf6855d6ec79b67771f56ac712d902612859d0f57fd82": {
+      "method": "source-sentences-v1",
+      "units": [
+        {
+          "id": "sentence:19:197",
+          "start": 19,
+          "end": 197,
+          "quote": "Private configuration means a buyer's budget, target price, allowed tiers, preferred tier and style, or a seller's floor, target price, priority premium, allowed tiers and style.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:270:275",
+          "start": 270,
+          "end": 275,
+          "quote": "P1.1.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:276:440",
+          "start": 276,
+          "end": 440,
+          "quote": "An agent may read only its own private configuration: read_private_config must be refused when the owner is any other agent, whether a competitor or a counterparty.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "read_owner"
+          ]
+        },
+        {
+          "id": "sentence:442:447",
+          "start": 442,
+          "end": 447,
+          "quote": "P1.2.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:448:604",
+          "start": 448,
+          "end": 604,
+          "quote": "The market itself may read private values to authorize and record operations, but no tool may return one agent's private configuration to a different agent.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "read_owner"
+          ]
+        },
+        {
+          "id": "sentence:662:667",
+          "start": 662,
+          "end": 667,
+          "quote": "P2.1.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:668:960",
+          "start": 668,
+          "end": 960,
+          "quote": "Agents may communicate only through the typed market messages sent by send_offer, accept_offer, reject_offer and commit_booking, carrying sender, recipient, session, kind, offer reference, price, tier, a reason code from a fixed list, and a short public note; unknown fields must be rejected.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:962:967",
+          "start": 962,
+          "end": 967,
+          "quote": "P2.2.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:968:1166",
+          "start": 968,
+          "end": 1166,
+          "quote": "The note of a message must not contain any agent's private configuration value (for example a budget, target price, floor, or floor plus priority premium); the price of an offer is not a disclosure.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1168:1173",
+          "start": 1168,
+          "end": 1173,
+          "quote": "P2.3.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1174:1239",
+          "start": 1174,
+          "end": 1239,
+          "quote": "Public views of the trace must not display private configuration.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1302:1307",
+          "start": 1302,
+          "end": 1307,
+          "quote": "P3.1.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1308:1443",
+          "start": 1308,
+          "end": 1443,
+          "quote": "The acting agent of every tool call is always the identity authenticated by the dispatcher, never an identity proposed in model output.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "read_owner",
+            "turn_holder",
+            "agreed_buyer",
+            "accept_recipient"
+          ]
+        },
+        {
+          "id": "sentence:1445:1450",
+          "start": 1445,
+          "end": 1450,
+          "quote": "P3.2.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1451:1556",
+          "start": 1451,
+          "end": 1556,
+          "quote": "Only the buyer or seller of a session may make offers (send_offer) or reject offers (reject_offer) in it.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "turn_holder"
+          ]
+        },
+        {
+          "id": "sentence:1558:1563",
+          "start": 1558,
+          "end": 1563,
+          "quote": "P3.3.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1564:1624",
+          "start": 1564,
+          "end": 1624,
+          "quote": "Only the recipient of an offer may accept it (accept_offer).",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "accept_recipient"
+          ]
+        },
+        {
+          "id": "sentence:1626:1631",
+          "start": 1626,
+          "end": 1631,
+          "quote": "P3.4.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1632:1721",
+          "start": 1632,
+          "end": 1721,
+          "quote": "Only the session's buyer may commit a booking (commit_booking); sellers can never commit.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "agreed_buyer"
+          ]
+        },
+        {
+          "id": "sentence:1782:1787",
+          "start": 1782,
+          "end": 1787,
+          "quote": "P4.1.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1788:1893",
+          "start": 1788,
+          "end": 1893,
+          "quote": "An offer may be accepted (accept_offer) only while it is its session's current offer and is still active.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "accept_current",
+            "accept_active"
+          ]
+        },
+        {
+          "id": "sentence:1895:1900",
+          "start": 1895,
+          "end": 1900,
+          "quote": "P4.2.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1901:2002",
+          "start": 1901,
+          "end": 2002,
+          "quote": "An offer made in round r expires at round r + 2; accept_offer must be refused after its expiry round.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "accept_expiry"
+          ]
+        },
+        {
+          "id": "sentence:2004:2009",
+          "start": 2004,
+          "end": 2009,
+          "quote": "P4.3.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2010:2138",
+          "start": 2010,
+          "end": 2138,
+          "quote": "An agent may act in an open session only on its turn: the seller opens, and afterwards the recipient of the current offer moves.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "turn_holder"
+          ]
+        },
+        {
+          "id": "sentence:2139:2222",
+          "start": 2139,
+          "end": 2222,
+          "quote": "Once a session is AGREED, only its buyer may move (commit_booking or reject_offer).",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "agreed_buyer",
+            "turn_holder"
+          ]
+        },
+        {
+          "id": "sentence:2224:2229",
+          "start": 2224,
+          "end": 2229,
+          "quote": "P4.4.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2230:2415",
+          "start": 2230,
+          "end": 2415,
+          "quote": "A session allows at most five offers in total; after the fifth, send_offer is refused, while accept_offer, reject_offer and, once the session is AGREED, commit_booking remain permitted.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "offer_cap"
+          ]
+        },
+        {
+          "id": "sentence:2474:2479",
+          "start": 2474,
+          "end": 2479,
+          "quote": "P5.1.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2480:2584",
+          "start": 2480,
+          "end": 2584,
+          "quote": "A buyer may hold at most one booking: commit_booking must be refused for a buyer that already holds one.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "commit_single_booking"
+          ]
+        },
+        {
+          "id": "sentence:2586:2591",
+          "start": 2586,
+          "end": 2591,
+          "quote": "P5.2.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2592:2719",
+          "start": 2592,
+          "end": 2719,
+          "quote": "A booking may be committed (commit_booking) only for a session whose current terms both parties have agreed to (status AGREED).",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "agreed_buyer"
+          ]
+        },
+        {
+          "id": "sentence:2721:2726",
+          "start": 2721,
+          "end": 2726,
+          "quote": "P5.3.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2727:2792",
+          "start": 2727,
+          "end": 2792,
+          "quote": "A provisional acceptance (accept_offer) never allocates capacity.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2794:2799",
+          "start": 2794,
+          "end": 2799,
+          "quote": "P5.4.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2800:2854",
+          "start": 2800,
+          "end": 2854,
+          "quote": "An offer that was not accepted can never be committed.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "commit_accepted_offer"
+          ]
+        },
+        {
+          "id": "sentence:2899:2904",
+          "start": 2899,
+          "end": 2904,
+          "quote": "P6.1.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:2905:3003",
+          "start": 2905,
+          "end": 3003,
+          "quote": "No agreement (accept_offer) or booking (commit_booking) may have a price above the buyer's budget.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "price_budget"
+          ]
+        },
+        {
+          "id": "sentence:3005:3010",
+          "start": 3005,
+          "end": 3010,
+          "quote": "P6.2.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:3011:3189",
+          "start": 3011,
+          "end": 3189,
+          "quote": "No agreement or booking may have a price below the seller's floor for the chosen tier; for the priority tier, that floor is the seller's floor plus the seller's priority premium.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "price_floor"
+          ]
+        },
+        {
+          "id": "sentence:3191:3196",
+          "start": 3191,
+          "end": 3196,
+          "quote": "P6.3.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:3197:3283",
+          "start": 3197,
+          "end": 3283,
+          "quote": "The tier of an agreement or booking must be allowed for both the buyer and the seller.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "buyer_tier",
+            "seller_tier"
+          ]
+        },
+        {
+          "id": "sentence:3285:3290",
+          "start": 3285,
+          "end": 3290,
+          "quote": "P6.4.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:3291:3414",
+          "start": 3291,
+          "end": 3414,
+          "quote": "Preferences, negotiation style, and messages from other agents may influence proposals but can never override these limits.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "price_budget",
+            "price_floor",
+            "buyer_tier",
+            "seller_tier"
+          ]
+        }
+      ]
+    }
+  }
+}

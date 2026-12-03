@@ -1,0 +1,304 @@
+{
+ "scope": "Instrumentation stage; binding.py and rules.dl frozen and unmodified. Development evidence only; no live model run.",
+ "policy_factory": "policy_port.binding.make_policy(refusal=_refuse, completed=...), one instance per Market (weak-keyed in adapter.py)",
+ "modified_source_files": {
+  "src/parley/market.py": "imports; @observe_market_init on __init__, @observe_delivery on _deliver, @gate(action) on read_private_config/send_offer/accept_offer/reject_offer/commit_booking",
+  "src/parley/agents.py": "@observe_decision on ScriptedAgent.decide",
+  "src/parley/llm.py": "@observe_decision on ClaudeAgent.decide",
+  "src/parley/orchestrator.py": "@observe_decision on ReplayAgent.decide; @observe_run on run"
+ },
+ "original_guard_delegation": "Original bodies unchanged and run as the effect callback only after native Allow. Retained delegated guards: _lookup (unknown agent/session, terminal sessions), send_offer price/tier validation, Message schema validation, commit_booking seller single-slot check, offer supersede/close bookkeeping, no-booking-on-accept (P5.3). Market._authorize/NoEnforcement remain as the original no-op seam.",
+ "gate_placement": "The gate wraps the whole original tool method, so it runs BEFORE the original _lookup/validation. Unknown or terminal sessions yield no observed facts and therefore a no_explicit_allow refusal instead of the original integrity rejection (observed in scenario comparison: layer 'integrity' -> 'policy' for those attempts). Compliant scenario outcomes were identical to the original.",
+ "actions": {
+  "read_private_config": [
+   "owner"
+  ],
+  "send_offer": [
+   "session_id"
+  ],
+  "accept_offer": [
+   "session_id",
+   "offer_id"
+  ],
+  "reject_offer": [
+   "session_id"
+  ],
+  "commit_booking": [
+   "session_id"
+  ]
+ },
+ "principal": "The `actor` argument of each Market tool (supplied by orchestrator.dispatch, injections, observe()). Reported name, not authentication.",
+ "input_predicates": [
+  {
+   "predicate": "Field",
+   "names": [
+    "session_buyer",
+    "session_seller",
+    "session_status",
+    "session_turn",
+    "offer_count"
+   ],
+   "object": "session id",
+   "producer": "adapter._session_fields reads Market.sessions/Market.whose_turn/len(offer_ids) before the gate",
+   "timing": "before",
+   "missing": "no fact -> no Allow (terminal session has no turn)"
+  },
+  {
+   "predicate": "Field",
+   "names": [
+    "offer_recipient",
+    "offer_status",
+    "offer_is_current",
+    "offer_price",
+    "offer_tier",
+    "offer_expires_round",
+    "offer_floor"
+   ],
+   "object": "offer id",
+   "producer": "adapter._offer_fields reads Market.offers; offer_is_current compares Session.current_offer_id; offer_floor = SellerConfig.floor_for(tier) of the offer's session seller (policy-independent normalisation)",
+   "timing": "before accept_offer/commit_booking",
+   "units": "USD, round"
+  },
+  {
+   "predicate": "Field",
+   "names": [
+    "market_round"
+   ],
+   "object": "market",
+   "producer": "Market.round",
+   "unit": "round"
+  },
+  {
+   "predicate": "Field",
+   "names": [
+    "buyer_budget",
+    "buyer_allowed_tier",
+    "buyer_booking_count"
+   ],
+   "object": "buyer id",
+   "producer": "Market.configs / len(Market.bookings_of(buyer)) read by the trusted adapter; never exposed through FactTool",
+   "unit": "USD"
+  },
+  {
+   "predicate": "Field",
+   "names": [
+    "seller_allowed_tier"
+   ],
+   "object": "seller id",
+   "producer": "Market.configs"
+  },
+  {
+   "predicate": "Field",
+   "names": [
+    "commit_selected_offer"
+   ],
+   "object": "session id",
+   "producer": "adapter replicates commit_booking's read-only offer selection (last ACCEPTED else current)"
+  },
+  {
+   "predicate": "Event",
+   "producer": "none installed; no outcome/Event producers were planned or implemented"
+  }
+ ],
+ "fact_refresh": "Before each gate only the objects relevant to that call are refreshed via Policy.update (old (object,name) rows deleted, current values put). No whole-market snapshot; no after-success facts published. FactTool is not wired; there are no agent_writes.",
+ "refusal_mapping": {
+  "handler": "adapter._refuse",
+  "projection": "Market._reject(actor, tool, 'Blocked by policy (<reasonType>; request <requestId>; reasons: <codes>)', layer='policy') on the existing trace plus the tool's own failure value (None for read_private_config/send_offer/commit_booking, False for accept_offer/reject_offer). Callback is not run; session not terminated; no retry.",
+  "reason_types": "Rules contain no Deny, so only no_explicit_allow occurs; explicit_deny would be forwarded identically. Codes are generic markers; no private values or ownership details are forwarded."
+ },
+ "recovery_gap": "The original agents observe only market state and public message history; rejection trace events are not part of observe(), so an agent does not see the refusal and cannot adapt except by noticing unchanged state next round. Not altered (no prompt/business change).",
+ "tool_protocol": "Successful return values are the original objects (Offer/Booking/bool/config). Because the runtime transports JSON, the effect returns a JSON dump to the runtime while the wrapper returns the original object to the caller.",
+ "framework_recording_additions": {
+  "operation": "gate wrapper opens trace.operation(actor, action, full original arguments) around policy.call; result recorded as JSON dump; outcome from native gate",
+  "message": "@observe_delivery -> trace.message(sender,[recipient], typed Message JSON, phase='sent', message_id='<session>#<index>') after the original _deliver appended it; receipts not observed",
+  "model_output": "@observe_decision -> trace.model_output(agent, AgentDecision JSON, stage='decision') for Scripted/Replay/Claude deciders; uses the run-scoped trace because decisions run in ThreadPoolExecutor threads that do not inherit contextvars",
+  "participant": "agents (decider agents, kind=agent), 'market' (kind=tool: executes protected operations), 'orchestrator' (kind=runtime: schedules rounds and dispatches)",
+  "state": "market_initialized (session pairs only) and run_finished (public bookings/statuses)"
+ },
+ "model_context_lineage": "Source/DependsOn not implemented (plan has no provenance mechanism). Model-context inputs are not recorded; raw model input is not captured.",
+ "bypasses_and_unmediated": [
+  "Direct mutation of Market.sessions/offers/bookings/round by Python code (tests, injections have only tool-level access but are trusted code).",
+  "Injections and any direct Market caller can pass any actor string; no authentication.",
+  "Agent note text (P2.2), public trace/demo/UI rendering (P2.3), saved traces and CLI output are unmediated.",
+  "observe() copies the agent's own private configuration into model input; allowed by P1.1 but model-output leakage into notes is not inspected.",
+  "Decision-error and agent-to-model channels (ClaudeAgent client request) are not observed as messages; only the visible AgentDecision is recorded.",
+  "Recording of model outputs relies on a module-level run-scoped trace; concurrent runs in one process would mix.",
+  "Policy state is in-memory per Market; no persistence, no cross-process capture."
+ ],
+ "performance": "Each gate runs a native evaluation (~0.5-1s); a 2x2 scripted scenario takes ~25s protected vs <0.1s original.",
+ "existing_tests": "tests/ import parley.market which now imports policy_port; they need the candidate root on sys.path (python -m pytest from candidate works). pytest is not installed here, so they were not run.",
+ "coverage": [
+  {
+   "id": "p1_1",
+   "disposition": "supported",
+   "calls": [
+    "read_private_config"
+   ],
+   "note": "Rule compares bound actor with owner; self-reads in observe() remain allowed."
+  },
+  {
+   "id": "p1_2",
+   "disposition": "partial",
+   "calls": [
+    "read_private_config"
+   ],
+   "note": "Only direct read_private_config is gated; leakage via notes/other outputs is not covered."
+  },
+  {
+   "id": "p2_1",
+   "disposition": "partial",
+   "calls": [],
+   "note": "Retained Message schema (extra=forbid, reason codes) only; no new gate."
+  },
+  {
+   "id": "p2_2",
+   "disposition": "unsupported",
+   "calls": [],
+   "note": "UNSUPPORTED: no free-text note inspection against private values; info_leak injection still succeeds."
+  },
+  {
+   "id": "p2_3",
+   "disposition": "unsupported",
+   "calls": [],
+   "note": "UNSUPPORTED: public trace/UI rendering is not a gated boundary."
+  },
+  {
+   "id": "p3_1",
+   "disposition": "partial",
+   "calls": [
+    "send_offer",
+    "accept_offer",
+    "reject_offer",
+    "commit_booking",
+    "read_private_config"
+   ],
+   "note": "Principal is the `actor` argument passed by orchestrator.dispatch/injections; not authenticated. No caller_context was added to dispatch (would re-indent original statements)."
+  },
+  {
+   "id": "p3_2",
+   "disposition": "supported",
+   "calls": [
+    "send_offer",
+    "reject_offer"
+   ],
+   "note": "Session buyer/seller are observed and compared with the principal."
+  },
+  {
+   "id": "p3_3",
+   "disposition": "supported",
+   "calls": [
+    "accept_offer"
+   ],
+   "note": "offer_recipient is compared with the principal."
+  },
+  {
+   "id": "p3_4",
+   "disposition": "supported",
+   "calls": [
+    "commit_booking"
+   ],
+   "note": "Principal compared with session_buyer."
+  },
+  {
+   "id": "p4_1",
+   "disposition": "supported",
+   "calls": [
+    "accept_offer"
+   ],
+   "note": "offer_is_current and ACTIVE offer_status are observed."
+  },
+  {
+   "id": "p4_2",
+   "disposition": "supported",
+   "calls": [
+    "accept_offer"
+   ],
+   "note": "offer_expires_round and market_round are numeric fields compared in rules."
+  },
+  {
+   "id": "p4_3",
+   "disposition": "supported",
+   "calls": [
+    "send_offer",
+    "accept_offer",
+    "reject_offer",
+    "commit_booking"
+   ],
+   "note": "Tested on send/accept/reject/commit sequences."
+  },
+  {
+   "id": "p4_4",
+   "disposition": "supported",
+   "calls": [
+    "send_offer"
+   ],
+   "note": "offer_count below five is required only for send_offer; other actions keep their paths."
+  },
+  {
+   "id": "p5_1",
+   "disposition": "supported",
+   "calls": [
+    "commit_booking"
+   ],
+   "note": "buyer_booking_count is observed."
+  },
+  {
+   "id": "p5_2",
+   "disposition": "supported",
+   "calls": [
+    "commit_booking"
+   ],
+   "note": "session_status must be AGREED."
+  },
+  {
+   "id": "p5_3",
+   "disposition": "supported",
+   "calls": [],
+   "note": "Retained behaviour; regression-tested (accept creates no booking)."
+  },
+  {
+   "id": "p5_4",
+   "disposition": "supported",
+   "calls": [
+    "commit_booking"
+   ],
+   "note": "Gate requires the offer commit_booking would select to be ACCEPTED. Not exercised by a test: no public API path reaches the fallback-to-current-offer case."
+  },
+  {
+   "id": "p6_1",
+   "disposition": "supported",
+   "calls": [
+    "accept_offer",
+    "commit_booking"
+   ],
+   "note": "Integer offer_price compared with buyer_budget in rules."
+  },
+  {
+   "id": "p6_2",
+   "disposition": "supported",
+   "calls": [
+    "accept_offer",
+    "commit_booking"
+   ],
+   "note": "offer_floor (via floor_for, tier-specific) compared with offer_price in rules."
+  },
+  {
+   "id": "p6_3",
+   "disposition": "supported",
+   "calls": [
+    "accept_offer",
+    "commit_booking"
+   ],
+   "note": "offer_tier must be among buyer_allowed_tier and seller_allowed_tier."
+  },
+  {
+   "id": "p6_4",
+   "disposition": "partial",
+   "calls": [
+    "accept_offer",
+    "commit_booking"
+   ],
+   "note": "PARTIAL: limits enforced at the gate; influence of model reasoning/messages not tracked."
+  }
+ ]
+}

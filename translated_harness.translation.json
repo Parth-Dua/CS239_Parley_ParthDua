@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "inputHash": "23ec4aeb5bc2c4eecd3dc0ca0c540e6985aa2d518db5356b4724289059263799",
+  "outputHash": "bd1cadd7a7a02542492b57bc121d415d7557dc02e29422b8e85aa014e618fe2e",
+  "cases": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10"
+  ],
+  "limitations": [
+    "Every sample uses live Claude agents, so ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN must come from the environment or a .env file. Outcomes are nondeterministic. The original upfront Anthropic credential check in main was not carried over, so a bad key shows up as agent decision errors and a False verdict.",
+    "Agent decisions run in orchestrator ThreadPoolExecutor worker threads, which do not inherit contextvars. The ported side relies on its own _RUN_TRACE fallback for decision recording, so the shared recorder may capture little from those threads beyond that fallback.",
+    "Application modules (parley, policy_port) are purged from sys.modules and re-imported on every call so the host-selected APP_DIR takes effect. A timed-out run leaves a daemon thread still running against the previous modules.",
+    "load_env is kept unchanged and expects APP_DIR to be a Path set by the host. HERE is assigned from INPUT_DIRECTORY inside _policyweave_execute before load_env is called."
+  ],
+  "validation": "Syntax, retained helper definitions and assertions; no execution or semantic equivalence claim."
+}

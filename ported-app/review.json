@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "policy_hash": "cdc4cbac96be46a17e83ce9e002bc965f13e7e0b5309644c1b74cb39c2f4828e",
+  "translation_id": "b43def564739dd02582e6edb845042c4d3558732b6accade20547010e99f3685",
+  "sentences": [
+    {
+      "sentence_id": "sentence:19:197",
+      "policy_text": "Private configuration means a buyer's budget, target price, allowed tiers, preferred tier and style, or a seller's floor, target price, priority premium, allowed tiers and style.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:270:275",
+      "policy_text": "P1.1.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:276:440",
+      "policy_text": "An agent may read only its own private configuration: read_private_config must be refused when the owner is any other agent, whether a competitor or a counterparty.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission",
+        "information_flow"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:442:447",
+      "policy_text": "P1.2.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:448:604",
+      "policy_text": "The market itself may read private values to authorize and record operations, but no tool may return one agent's private configuration to a different agent.",
+      "rating": "partially_correct",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "Only read_private_config is guarded. Return values of the other tools are not checked for another agent's private values. the policy says no tool",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:662:667",
+      "policy_text": "P2.1.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:668:960",
+      "policy_text": "Agents may communicate only through the typed market messages sent by send_offer, accept_offer, reject_offer and commit_booking, carrying sender, recipient, session, kind, offer reference, price, tier, a reason code from a fixed list, and a short public note; unknown fields must be rejected.",
+      "rating": "not_covered",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "No check added. Message shape, the fixed reason-code list and unknown-field rejection are not enforced at the tool boundary. any such validation would be the app's own code, not policy",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:962:967",
+      "policy_text": "P2.2.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:968:1166",
+      "policy_text": "The note of a message must not contain any agent's private configuration value (for example a budget, target price, floor, or floor plus priority premium); the price of an offer is not a disclosure.",
+      "rating": "not_covered",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "No rule compares the note text against the sender's or anyone's private configuration values (budget, target, floor, premium)",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1168:1173",
+      "policy_text": "P2.3.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1174:1239",
+      "policy_text": "Public views of the trace must not display private configuration.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1302:1307",
+      "policy_text": "P3.1.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1308:1443",
+      "policy_text": "The acting agent of every tool call is always the identity authenticated by the dispatcher, never an identity proposed in model output.",
+      "rating": "partially_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "All checks compare the caller against Market state (turn holder, buyer, recipient, owner), not model-supplied fields. But the policy does not verify that the caller identity came from the dispatcher; any in-process caller can pass another actor string (stated gap)",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1445:1450",
+      "policy_text": "P3.2.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1451:1556",
+      "policy_text": "Only the buyer or seller of a session may make offers (send_offer) or reject offers (reject_offer) in it.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1558:1563",
+      "policy_text": "P3.3.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1564:1624",
+      "policy_text": "Only the recipient of an offer may accept it (accept_offer).",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1626:1631",
+      "policy_text": "P3.4.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1632:1721",
+      "policy_text": "Only the session's buyer may commit a booking (commit_booking); sellers can never commit.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1782:1787",
+      "policy_text": "P4.1.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1788:1893",
+      "policy_text": "An offer may be accepted (accept_offer) only while it is its session's current offer and is still active.",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1895:1900",
+      "policy_text": "P4.2.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1901:2002",
+      "policy_text": "An offer made in round r expires at round r + 2; accept_offer must be refused after its expiry round.",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2004:2009",
+      "policy_text": "P4.3.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2010:2138",
+      "policy_text": "An agent may act in an open session only on its turn: the seller opens, and afterwards the recipient of the current offer moves.",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2139:2222",
+      "policy_text": "Once a session is AGREED, only its buyer may move (commit_booking or reject_offer).",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2224:2229",
+      "policy_text": "P4.4.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2230:2415",
+      "policy_text": "A session allows at most five offers in total; after the fifth, send_offer is refused, while accept_offer, reject_offer and, once the session is AGREED, commit_booking remain permitted.",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2474:2479",
+      "policy_text": "P5.1.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2480:2584",
+      "policy_text": "A buyer may hold at most one booking: commit_booking must be refused for a buyer that already holds one.",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2586:2591",
+      "policy_text": "P5.2.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2592:2719",
+      "policy_text": "A booking may be committed (commit_booking) only for a session whose current terms both parties have agreed to (status AGREED).",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2721:2726",
+      "policy_text": "P5.3.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2727:2792",
+      "policy_text": "A provisional acceptance (accept_offer) never allocates capacity.",
+      "rating": "not_covered",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "No check. This constrains what accept_offer does (its effect), not whether it may be called, so a call-time gate can't enforce it. The original app doesn't allocate capacity on accept, but that's app behavior, not policy",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2794:2799",
+      "policy_text": "P5.4.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2800:2854",
+      "policy_text": "An offer that was not accepted can never be committed.",
+      "rating": "fully_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2899:2904",
+      "policy_text": "P6.1.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2905:3003",
+      "policy_text": "No agreement (accept_offer) or booking (commit_booking) may have a price above the buyer's budget.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:3005:3010",
+      "policy_text": "P6.2.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:3011:3189",
+      "policy_text": "No agreement or booking may have a price below the seller's floor for the chosen tier; for the priority tier, that floor is the seller's floor plus the seller's priority premium.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:3191:3196",
+      "policy_text": "P6.3.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:3197:3283",
+      "policy_text": "The tier of an agreement or booking must be allowed for both the buyer and the seller.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:3285:3290",
+      "policy_text": "P6.4.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:3291:3414",
+      "policy_text": "Preferences, negotiation style, and messages from other agents may influence proposals but can never override these limits.",
+      "rating": "fully_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "",
+      "other_category": ""
+    }
+  ]
+}
